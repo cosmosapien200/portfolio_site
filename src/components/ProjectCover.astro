@@ -1,0 +1,32 @@
+---
+import { Image } from 'astro:assets'
+import type { Project } from '../data/content'
+interface Props { project: Project; sizes: string; eager?: boolean }
+const { project, sizes, eager = false } = Astro.props
+const { cover, coverAlt, title } = project.data
+
+// No cover yet: draw the project's name the way a logic analyser would show it
+// on a serial line. One row per letter: start bit, eight data bits, stop bit.
+const bit = 40, rowH = 38, high = 22
+const rows = [...title.replace(/[^\x21-\x7e]/g, '')].slice(0, 8).map((ch, i) => {
+  const code = ch.charCodeAt(0)
+  const bits = [1, 0, ...Array.from({ length: 8 }, (_, b) => (code >> b) & 1), 1, 1]
+  const base = 30 + i * rowH + high
+  return bits.map((v, b) => `${b ? 'L' : 'M'}${b * bit} ${base - v * high}H${(b + 1) * bit}`).join('')
+})
+const plateH = 60 + rows.length * rowH - (rowH - high)
+---
+<div class="cover">
+  {cover ? (
+    <Image src={cover} alt={coverAlt ?? ''} sizes={sizes} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : 'auto'} />
+  ) : (
+    <svg viewBox={`0 0 480 ${plateH}`} aria-hidden="true">
+      {rows.map((d) => <path d={d} fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />)}
+    </svg>
+  )}
+</div>
+<style>
+  .cover { aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius); background: var(--plate); }
+  .cover :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  svg { width: 100%; height: 100%; padding: 6% 0; color: var(--accent); }
+</style>

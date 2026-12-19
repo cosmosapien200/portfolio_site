@@ -1,0 +1,28 @@
+---
+import ProjectCover from './ProjectCover.astro'
+import { categories, type Project } from '../data/content'
+interface Props { project: Project; level?: 'h2' | 'h3' }
+const { project, level: Title = 'h3' } = Astro.props
+const { title, tagline, category, date, video } = project.data
+---
+<article class="item" data-category={category}>
+  <ProjectCover project={project} sizes="(max-width: 700px) 100vw, 540px" />
+  <div class="text">
+    <Title><a href={`/projects/${project.id}`}>{title}</a></Title>
+    <p>{tagline}</p>
+    <p class="meta">{[categories[category], date?.getUTCFullYear(), video && 'Video'].filter(Boolean).join(', ')}</p>
+  </div>
+</article>
+<style>
+  .item { position: relative; }
+  .text { margin-top: 1rem; }
+  h2, h3 { font-size: 1.3rem; margin: 0; }
+  a { color: inherit; text-decoration: none; }
+  a::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
+  .item:hover a { color: var(--accent); }
+  a:focus-visible { outline: none; }
+  a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 4px; }
+  p { margin: .25rem 0 0; max-width: 44ch; }
+  .item :global(.cover > *) { transition: opacity .2s; }
+  .item:hover :global(.cover > *) { opacity: .88; }
+</style>

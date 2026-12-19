@@ -1,5 +1,9 @@
 {
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+  "framework": "astro",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/experience", "destination": "/about#experience", "permanent": true },
+    { "source": "/contact", "destination": "/#contact", "permanent": true }
   ]
 }

@@ -1,0 +1,26 @@
+---
+// An illustrative heart-sound trace: two short bursts per beat (S1, then a shorter, higher S2).
+const W = 1600, H = 160, beat = 270
+const burst = (t: number, at: number, width: number, freq: number, amp: number) =>
+  amp * Math.exp(-(((t - at) / width) ** 2)) * Math.sin((t - at) * freq)
+const points: string[] = []
+for (let x = 0; x <= W; x += 1.5) {
+  const n = Math.floor(x / beat), t = x - n * beat
+  const vary = 1 + 0.12 * Math.sin(n * 2.1)
+  const y =
+    burst(t, 60, 17, 0.5, 66 * vary) +
+    burst(t, 156, 11, 0.68, 44 * vary) +
+    1.5 * Math.sin(x * 0.31) * Math.sin(x * 0.047)
+  points.push(`${x},${(H / 2 - y).toFixed(1)}`)
+}
+---
+<svg class="trace" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMinYMid slice" aria-hidden="true">
+  <polyline points={points.join(' ')} fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" />
+</svg>
+<style>
+  .trace { display: block; width: 100%; height: clamp(88px, 11vw, 160px); color: var(--accent); }
+  @media (prefers-reduced-motion: no-preference) {
+    .trace { animation: draw 2.6s cubic-bezier(.3, 0, .3, 1) both; }
+  }
+  @keyframes draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+</style>

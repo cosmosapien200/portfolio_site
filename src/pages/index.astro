@@ -1,0 +1,71 @@
+---
+import Base from '../layouts/Base.astro'
+import SignalTrace from '../components/SignalTrace.astro'
+import ProjectCover from '../components/ProjectCover.astro'
+import ProjectRow from '../components/ProjectRow.astro'
+import PostList from '../components/PostList.astro'
+import { getProjects, getPosts } from '../data/content'
+import { site } from '../data/site'
+const [lead, ...rest] = (await getProjects()).filter((p) => p.data.featured !== undefined)
+const posts = (await getPosts()).slice(0, 3)
+---
+<Base>
+  <section>
+    <h1 class="hero">{site.headline}</h1>
+    <p class="lead">{site.intro}</p>
+    <p class="actions">
+      <a class="button primary" href="/projects">See projects</a>
+      <a class="button" href={site.resume}>Resume (PDF)</a>
+    </p>
+  </section>
+  <div class="signal"><SignalTrace /></div>
+
+  {lead && (
+    <section>
+      <article class="leadp">
+        <a href={`/projects/${lead.id}`} tabindex="-1" aria-hidden="true"><ProjectCover project={lead} sizes="(max-width: 860px) 100vw, 680px" eager /></a>
+        <div class="about">
+          <h2><a href={`/projects/${lead.id}`}>{lead.data.title}</a></h2>
+          <p class="tag">{lead.data.tagline}</p>
+          <p class="sum">{lead.data.summary}</p>
+          <p class="more">
+            <a href={`/projects/${lead.id}`}>{lead.data.video ? 'Watch the video' : 'Read more'}</a>
+            {lead.data.demo && <a href={lead.data.demo}>Try the demo</a>}
+          </p>
+        </div>
+      </article>
+    </section>
+  )}
+
+  <section class="section">
+    <div class="section-head"><h2>More work</h2><a href="/projects">All projects</a></div>
+    <div class="grid">{rest.map((p) => <ProjectRow project={p} />)}</div>
+  </section>
+
+  {posts.length > 0 && (
+    <section class="section">
+      <div class="section-head"><h2>From the blog</h2><a href="/blog">All posts</a></div>
+      <PostList posts={posts} level="h3" />
+    </section>
+  )}
+
+  <section class="section" id="contact">
+    <h2>Get in touch</h2>
+    <p class="lead">Have something that needs hardware and software to work together? Write to me.</p>
+    <p class="mail"><a href={`mailto:${site.email}`}>{site.email}</a></p>
+  </section>
+</Base>
+<style>
+  .hero { max-width: 17em; }
+  .signal { margin-block: clamp(2rem, 5vw, 3.5rem); margin-right: calc(50% - 50vw); overflow: hidden; }
+  .leadp { display: grid; grid-template-columns: 1.6fr 1fr; gap: 1.5rem 3rem; align-items: center; }
+  .about h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); }
+  .about h2 a { color: inherit; text-decoration: none; }
+  .about h2 a:hover { color: var(--accent); }
+  .tag { margin: .35rem 0 0; }
+  .sum { margin: 1.1rem 0 0; }
+  .tag { color: var(--muted); }
+  .more { display: flex; flex-wrap: wrap; gap: .4rem 1.75rem; margin: 1rem 0 0; }
+  .mail { font-size: clamp(1.25rem, 3vw, 1.75rem); margin: 1rem 0 0; overflow-wrap: anywhere; }
+  @media (max-width: 860px) { .leadp { grid-template-columns: minmax(0, 1fr); } }
+</style>

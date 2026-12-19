@@ -1,0 +1,40 @@
+---
+import { getImage } from 'astro:assets'
+import type { Project } from '../data/content'
+interface Props { project: Project }
+const { title, video, cover } = Astro.props.project.data
+const poster = cover && (await getImage({ src: cover, width: Math.min(cover.width, 1600) })).src
+---
+{video && 'src' in video && (
+  <video controls playsinline preload="none" poster={poster} aria-label={`${title} video`}>
+    <source src={video.src} type="video/mp4" />
+    <a href={video.src}>Download the video</a>
+  </video>
+)}
+{video && 'youtube' in video && (
+  <a class="yt" href={`https://www.youtube.com/watch?v=${video.youtube}`} data-youtube={video.youtube} data-title={`${title} video`}
+     style={poster && `background-image:url(${poster})`}>
+    <span>Play video{video.length && ` (${video.length})`}</span>
+  </a>
+)}
+<script>
+  // YouTube is only contacted after a click.
+  document.querySelectorAll<HTMLAnchorElement>('[data-youtube]').forEach((a) =>
+    a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey) return
+      e.preventDefault()
+      const f = document.createElement('iframe')
+      f.src = `https://www.youtube-nocookie.com/embed/${a.dataset.youtube}?autoplay=1`
+      f.title = a.dataset.title ?? 'Video'
+      f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'
+      f.allowFullscreen = true
+      a.replaceWith(f)
+      f.focus()
+    }),
+  )
+</script>
+<style is:global>
+  .media video, .media iframe, .media .yt { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius); background: #101314 center / cover; }
+  .media .yt { display: grid; place-items: center; text-decoration: none; }
+  .media .yt span { background: #101314; color: #fff; padding: .8rem 1.4rem; border-radius: var(--radius); font-weight: 600; }
+</style>

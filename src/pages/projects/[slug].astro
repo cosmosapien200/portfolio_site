@@ -1,0 +1,89 @@
+---
+import { Image, getImage } from 'astro:assets'
+import { render } from 'astro:content'
+import Base from '../../layouts/Base.astro'
+import ProjectCover from '../../components/ProjectCover.astro'
+import Video from '../../components/Video.astro'
+import { getProjects, categories, statuses } from '../../data/content'
+
+export async function getStaticPaths() {
+  const all = await getProjects()
+  return all.map((project, i) => ({ params: { slug: project.id }, props: { project, next: all[(i + 1) % all.length] } }))
+}
+const { project, next } = Astro.props
+const p = project.data
+const { Content } = await render(project)
+const og = p.cover && (await getImage({ src: p.cover, width: 1200, format: 'jpg' })).src
+const facts = [
+  ['Category', categories[p.category]],
+  ['Status', p.status && statuses[p.status]],
+  ['Year', p.date?.getUTCFullYear()],
+  ['Team', p.team.join(', ')],
+  ['Built with', p.stack.join(', ')],
+].filter(([, v]) => v)
+---
+<Base title={p.title} description={p.summary} image={og} type="article">
+  <article>
+    <header>
+      <div class="title">
+        {p.logo && <Image class="logo" src={p.logo} alt="" width={128} height={128} layout="none" />}
+        <h1>{p.title}</h1>
+      </div>
+      <p class="tagline">{p.tagline}</p>
+      <p class="lead">{p.summary}</p>
+      {(p.demo || p.repos.length === 1 || p.links.length > 0) && (
+        <p class="actions">
+          {p.demo && <a class="button primary" href={p.demo}>Try the demo</a>}
+          {p.repos.length === 1 && <a class="button" href={p.repos[0].url}>View on GitHub</a>}
+          {p.links.map((l) => <a class="button" href={l.url}>{l.label}</a>)}
+        </p>
+      )}
+      {p.repos.length > 1 && (
+        <p class="repos"><span>Source on GitHub:</span>{p.repos.map((r) => <a href={r.url}>{r.label}</a>)}</p>
+      )}
+    </header>
+
+    <div class="media" style={!p.video && p.cover ? `max-width:${p.cover.width}px` : undefined}>
+      {p.video ? <Video project={project} /> : <ProjectCover project={project} sizes="(max-width: 1160px) 100vw, 1120px" eager />}
+      {p.video?.length && <p class="meta">Video, {p.video.length}</p>}
+    </div>
+
+    {p.metrics.length > 0 && (
+      <dl class="metrics">
+        {p.metrics.map((m) => <div><dt>{m.label}</dt><dd>{m.value}</dd></div>)}
+      </dl>
+    )}
+
+    <div class="body">
+      <div class="prose"><Content /></div>
+      <dl class="facts">
+        {facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+    </div>
+  </article>
+
+  <nav class="next" aria-label="More projects">
+    <a href="/projects">All projects</a>
+    <a href={`/projects/${next.id}`}>Next: {next.data.title}</a>
+  </nav>
+</Base>
+<style>
+  .title { display: flex; align-items: center; gap: 1.1rem; }
+  .title h1 { overflow-wrap: anywhere; min-width: 0; }
+  .logo { flex: none; width: clamp(48px, 7vw, 64px); height: auto; aspect-ratio: 1; object-fit: contain; background: #fff; border-radius: 10px; padding: 4px; }
+  .tagline { font-size: clamp(1.15rem, 2vw, 1.4rem); line-height: 1.4; color: var(--muted); margin: .75rem 0 0; }
+  .repos { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; margin: 1.5rem 0 0; }
+  .media { margin-top: clamp(2.25rem, 5vw, 3.5rem); }
+  .media .meta { margin: .75rem 0 0; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1.75rem 2.5rem; margin: clamp(2.25rem, 5vw, 3.5rem) 0 0; }
+  .metrics div { display: flex; flex-direction: column-reverse; justify-content: flex-end; border-top: 1px solid var(--rule); padding-top: .9rem; }
+  .metrics dd { margin: 0; font-size: 2rem; line-height: 1.15; font-weight: 600; font-stretch: 108%; font-variant-numeric: tabular-nums; }
+  .metrics dt { color: var(--muted); line-height: 1.45; margin-top: .3rem; }
+  .body { display: grid; grid-template-columns: minmax(0, 42rem) 15rem; justify-content: space-between; gap: 3rem; margin-top: clamp(2.5rem, 6vw, 4.5rem); }
+  .facts { margin: 0; font-size: .97rem; }
+  .facts div { border-top: 1px solid var(--rule); padding-block: .75rem; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; }
+  .next { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; margin-top: var(--gap); }
+  @media (max-width: 860px) { .body { grid-template-columns: minmax(0, 1fr); } .facts { order: -1; } }
+</style>
