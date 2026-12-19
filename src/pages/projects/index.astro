@@ -6,8 +6,10 @@ const projects = await getProjects()
 const used = Object.entries(categories).filter(([key]) => projects.some((p) => p.data.category === key))
 ---
 <Base title="Projects" description="Embedded, AI and software projects, with write-ups, video and source code.">
-  <h1>Projects</h1>
-  <p class="lead">Firmware, models and software. The newest work has the most detail; older builds are here too, because that is how I learned.</p>
+  <div class="masthead">
+    <h1>Projects</h1>
+    <p class="lead">Firmware, models and software. The newest work has the most detail; older builds are here too, because that is how I learned.</p>
+  </div>
   <div class="filter" role="group" aria-label="Filter by category">
     <button type="button" data-filter="" aria-pressed="true">All</button>
     {used.map(([key, label]) => <button type="button" data-filter={key} aria-pressed="false">{label}</button>)}

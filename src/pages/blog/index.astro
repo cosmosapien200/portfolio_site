@@ -5,8 +5,10 @@ import { getPosts } from '../../data/content'
 const posts = await getPosts()
 ---
 <Base title="Blog" description="Notes on embedded systems, machine learning and things I had to figure out.">
-  <h1>Blog</h1>
-  <p class="lead">Notes on things I had to figure out, written so you don’t have to.</p>
+  <div class="masthead">
+    <h1>Blog</h1>
+    <p class="lead">Notes on things I had to figure out, written so you don’t have to.</p>
+  </div>
   <div class="list"><PostList posts={posts} /></div>
 </Base>
 <style>.list { margin-top: 3rem; }</style>

@@ -3,12 +3,16 @@ import Base from '../layouts/Base.astro'
 import { site, bio, experience, skills, education, community } from '../data/site'
 ---
 <Base title="About" description="Background, experience, research and skills of Lokeshwaran P.">
-  <h1>About</h1>
-  {bio.map((p) => <p class="lead">{p}</p>)}
-  <p class="actions">
-    <a class="button primary" href={site.resume}>Resume (PDF)</a>
-    <a class="button" href={`mailto:${site.email}`}>Email me</a>
-  </p>
+  <div class="masthead top-align">
+    <h1>About</h1>
+    <div>
+      {bio.map((p) => <p class="lead">{p}</p>)}
+      <p class="actions">
+        <a class="button primary" href={site.resume}>Resume (PDF)</a>
+        <a class="button" href={`mailto:${site.email}`}>Email me</a>
+      </p>
+    </div>
+  </div>
 
   <section class="block" id="experience">
     <h2>Experience</h2>
@@ -48,7 +52,8 @@ import { site, bio, experience, skills, education, community } from '../data/sit
   </section>
 </Base>
 <style>
-  .block { display: grid; grid-template-columns: 15rem minmax(0, 42rem); gap: 1.25rem 3rem; border-top: 1px solid var(--rule); padding-top: 2rem; margin-top: 3.5rem; }
+  .top-align { align-items: start; }
+  .block { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 4rem; border-top: 1px solid var(--rule); padding-top: 2rem; margin-top: 3.5rem; }
   .block h2 { font-size: 1.3rem; }
   h3 { font-size: 1.1rem; margin: 0; line-height: 1.4; }
   article + article { margin-top: 1.75rem; }

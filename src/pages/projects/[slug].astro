@@ -24,12 +24,15 @@ const facts = [
 ---
 <Base title={p.title} description={p.summary} image={og} type="article">
   <article>
-    <header>
+    <header class="masthead">
+      <div>
       <div class="title">
         {p.logo && <Image class="logo" src={p.logo} alt="" width={128} height={128} layout="none" />}
         <h1>{p.title}</h1>
       </div>
       <p class="tagline">{p.tagline}</p>
+      </div>
+      <div>
       <p class="lead">{p.summary}</p>
       {(p.demo || p.repos.length === 1 || p.links.length > 0) && (
         <p class="actions">
@@ -41,6 +44,7 @@ const facts = [
       {p.repos.length > 1 && (
         <p class="repos"><span>Source on GitHub:</span>{p.repos.map((r) => <a href={r.url}>{r.label}</a>)}</p>
       )}
+      </div>
     </header>
 
     <div class="media" style={!p.video && p.cover ? `max-width:${p.cover.width}px` : undefined}>

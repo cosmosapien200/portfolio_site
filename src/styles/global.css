@@ -4,6 +4,7 @@
   --text: light-dark(#1a1f20, #e4e8e6);
   --muted: light-dark(#566163, #9aa5a3);
   --rule: light-dark(#cdd5d5, #31383a);
+  --thumb: light-dark(#a9b8b4, #48534f);
   --plate: light-dark(#e1e7e6, #1f2425);
   --accent: light-dark(#2a6a50, #8fc0a6);
   --radius: 6px;
@@ -13,7 +14,7 @@
 :root[data-theme='dark'] { color-scheme: dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { overflow-x: clip; -webkit-text-size-adjust: 100%; scroll-padding-top: 2rem; }
+html { overflow-x: clip; scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; scroll-padding-top: 2rem; }
 body {
   margin: 0;
   background: var(--bg);
@@ -29,11 +30,24 @@ p { text-wrap: pretty; }
 a { color: var(--accent); text-underline-offset: .2em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+/* Scrollbar: a slim floating pill, no arrows. Firefox only supports the short form. */
+::-webkit-scrollbar { width: 14px; height: 12px; background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--thumb) content-box; border: 4px solid transparent; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--accent); }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-corner { background: transparent; }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; }
+}
 ::selection { background: var(--accent); color: var(--bg); }
 
 .wrap { width: min(100% - 2.5rem, 70rem); margin-inline: auto; }
 .meta { color: var(--muted); font-size: .95rem; }
 .lead { font-size: clamp(1.1rem, 1.6vw, 1.25rem); line-height: 1.55; max-width: 42em; margin: 1.25rem 0 0; }
+/* Page opening: title on the left, the explanation on the right, so both edges hold. */
+.masthead { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 4rem; align-items: end; }
+.masthead .lead:first-child, .masthead > div > :first-child { margin-top: 0; }
+.masthead > .lead { margin: 0; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: 1rem; background: var(--bg); padding: .5rem 1rem; z-index: 1; }
 
@@ -84,6 +98,9 @@ code, pre { font-family: 'JetBrains Mono Variable', ui-monospace, monospace; fon
 :not(pre) > code { background: var(--plate); padding: .12em .35em; border-radius: 4px; }
 .prose pre { background: var(--plate) !important; padding: 1.1rem 1.25rem; border-radius: var(--radius); overflow-x: auto; line-height: 1.6; margin-block: 1.5rem; }
 
+@media (max-width: 800px) {
+  .masthead { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 640px) {
   .posts li { grid-template-columns: 1fr; }
   .top nav { flex: 1 0 auto; justify-content: flex-end; }
