@@ -116,6 +116,8 @@ code, pre { font-family: 'JetBrains Mono Variable', ui-monospace, monospace; fon
 .demo input[type='text'], .demo textarea, .demo select { font: inherit; font-size: 1rem; color: var(--text); background: var(--bg); border: 1.5px solid var(--muted); border-radius: var(--radius); padding: .5rem .7rem; width: 100%; min-width: 0; }
 .demo output, .num { font-variant-numeric: tabular-nums; }
 .demo .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-top: 1rem; }
+.quiet { font: inherit; font-size: 1rem; color: var(--muted); background: none; border: 0; padding: .4rem 0; min-width: 3.2em; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; cursor: pointer; }
+.quiet:hover { color: var(--text); text-decoration-thickness: 2px; }
 html:not(.js) .needs-js, html:not(.js) .demo canvas, html:not(.js) .demo:not([data-demo='beattag'], [data-demo='weberrand']) .demo-body { display: none; }
 
 @media (max-width: 800px) {

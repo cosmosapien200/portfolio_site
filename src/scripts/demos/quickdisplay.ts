@@ -1,4 +1,4 @@
-import { $, loop, palette, reduced, surface } from '../lib'
+import { $, loop, palette, surface } from '../lib'
 
 // 5x7 font: five column bytes per character, lowest bit at the top.
 const raw = `A7E1111117E B7F49494936 C3E41414122 D7F4141221C E7F49494941 F7F09090901 G3E4149497A H7F0808087F I00417F4100 J2040413F01
@@ -16,7 +16,7 @@ export default (root: HTMLElement) => {
   const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-show]')]
   let mode = 'cpu', cols: number[] = [], x = 0, age = 0, clock = 4.2, load = 37
 
-  const scrolling = () => cols.length - 1 > 32 && !reduced.matches
+  const scrolling = () => cols.length - 1 > 32
   const offset = () => (scrolling() ? Math.floor(x) : -Math.max(0, Math.floor((33 - cols.length) / 2)))
   const lit = (col: number, row: number) => ((cols[col + offset()] ?? 0) >> row) & 1
   // The picked row: which of the four modules, and which of its eight rows.
@@ -96,9 +96,10 @@ export default (root: HTMLElement) => {
     buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.show === m)))
     status.textContent = say[m] ?? ''
   }
-  buttons.forEach((b) => b.addEventListener('click', () => { select(b.dataset.show!); reading() }))
+  buttons.forEach((b) => b.addEventListener('click', () => { setPaused(false); select(b.dataset.show!); reading() }))
   $(root, 'form').addEventListener('submit', (e) => {
     e.preventDefault()
+    setPaused(false)
     select('text')
     show(input.value.trim() || input.placeholder)
   })
@@ -109,7 +110,12 @@ export default (root: HTMLElement) => {
     pick.value = String(Math.min(3, Math.max(0, col)) * 8 + Math.min(7, Math.max(0, row)))
     draw()
   })
+  const pause = $<HTMLButtonElement>(root, '[data-pause]')
+  let paused = false
+  const setPaused = (v: boolean) => { paused = v; pause.textContent = v ? 'Play' : 'Pause' }
+  pause.addEventListener('click', () => setPaused(!paused))
   loop(root, (dt) => {
+    if (paused) return
     age += dt
     if (age > 1.2 && (mode === 'cpu' || mode === 'gpu')) {
       age = 0
@@ -123,7 +129,7 @@ export default (root: HTMLElement) => {
       if (x > cols.length) x = -32
       if (Math.floor(x) !== before) draw()
     }
-  })
+  }, true)
   select('cpu')
   reading()
 }
