@@ -1,10 +1,11 @@
-import { $, loop, palette, reduced, surface } from '../lib'
+import { $, loop, palette, surface } from '../lib'
 import { heart, noise } from '../signal'
 
 const RATE = 400, RR = 0.84, KEEP = 9
 export default (root: HTMLElement) => {
   const motion = $<HTMLInputElement>(root, '[data-in=motion]'), room = $<HTMLInputElement>(root, '[data-in=room]')
   const state = $(root, '[data-state]'), count = $(root, '[data-count]')
+  let owed = 0 // part of a sample not taken yet, so the picture still moves between samples
   let n = 0, good = 0, bad = 0, run = 0
   let samples: number[] = []
   let verdicts: { beat: number; ok: boolean }[] = []
@@ -35,8 +36,8 @@ export default (root: HTMLElement) => {
     count.textContent = `${good} kept, ${bad} rejected`
   }
   const draw = surface($(root, 'canvas'), (c, w, h) => {
-    const p = palette(), speed = Math.max(95, w / 5), mid = h * 0.54, amp = h * 0.27
-    const t1 = n / RATE, t0 = t1 - w / speed
+    const p = palette(), speed = Math.max(60, w / 7), mid = h * 0.54, amp = h * 0.27
+    const t1 = (n - 1 + owed) / RATE, t0 = t1 - w / speed
     const x = (t: number) => (t - t0) * speed
     for (const v of verdicts) {
       const a = x(v.beat * RR), bw = RR * speed
@@ -59,13 +60,24 @@ export default (root: HTMLElement) => {
     c.stroke()
   })
   const advance = (s: number) => {
-    for (let i = 0; i < s * RATE; i++) sample()
+    for (let i = Math.round(s * RATE); i > 0; i--) sample()
     samples = samples.slice(-KEEP * RATE)
     verdicts = verdicts.slice(-14)
     draw()
   }
+  // Time passes at one steady rate. The sliders change the signal, never its speed.
+  const pause = $<HTMLButtonElement>(root, '[data-pause]')
+  let paused = false
   advance(6)
-  let owed = 0
-  loop(root, (dt) => { owed += dt; if (owed > 0.012) { advance(owed); owed = 0 } })
-  for (const el of [motion, room]) el.addEventListener('input', () => { if (reduced.matches) advance(6) })
+  loop(root, (dt) => {
+    if (paused) return
+    owed += dt * RATE
+    const whole = Math.floor(owed)
+    owed -= whole
+    advance(whole / RATE)
+  }, true)
+  pause.addEventListener('click', () => {
+    paused = !paused
+    pause.textContent = paused ? 'Play' : 'Pause'
+  })
 }

@@ -50,7 +50,8 @@ export function surface(canvas: HTMLCanvasElement, draw: (c: CanvasRenderingCont
 }
 
 // Runs step on every frame while the element is on screen and motion is allowed.
-export function loop(el: Element, step: (dt: number) => void) {
+// always: run even with reduced motion. Only for slow movement that has its own pause button.
+export function loop(el: Element, step: (dt: number) => void, always = false) {
   let raf = 0, last = 0, seen = false
   const tick = (now: number) => {
     step(Math.min((now - last) / 1000, 0.1))
@@ -59,7 +60,7 @@ export function loop(el: Element, step: (dt: number) => void) {
   }
   const sync = () => {
     cancelAnimationFrame(raf)
-    if (seen && !reduced.matches) { last = performance.now(); raf = requestAnimationFrame(tick) }
+    if (seen && (always || !reduced.matches)) { last = performance.now(); raf = requestAnimationFrame(tick) }
   }
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; sync() }).observe(el)
   reduced.addEventListener('change', sync)
