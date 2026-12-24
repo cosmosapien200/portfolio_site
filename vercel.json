@@ -4,6 +4,7 @@
   "trailingSlash": false,
   "redirects": [
     { "source": "/experience", "destination": "/about#experience", "permanent": true },
-    { "source": "/contact", "destination": "/#contact", "permanent": true }
+    { "source": "/contact", "destination": "/#contact", "permanent": true },
+    { "source": "/projects/:slug(ascii-art-keyboard|ezpass|jee-mains-score-calsee|cosmodash)", "destination": "/projects", "permanent": false }
   ]
 }
