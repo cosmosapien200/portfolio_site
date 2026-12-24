@@ -1,0 +1,14 @@
+<div class="rig">
+  <canvas aria-hidden="true"></canvas>
+  <div class="log" aria-hidden="true"><p>app → START</p><p>table → SHOOT</p><p>app → NEXT</p></div>
+</div>
+<label class="needs-js">Turn it by hand<input type="range" min="0" max="72" value="0" aria-valuetext="0 degrees" /></label>
+<div class="controls needs-js"><button type="button" class="button primary">Start scan</button><span class="num" data-count role="status">0 of 72 photos</span></div>
+<style>
+  .rig { position: relative; }
+  canvas { height: clamp(260px, 32vw, 370px); touch-action: pan-y; }
+  .log { position: absolute; left: 0; top: 0; font: 400 .85rem/1.7 'JetBrains Mono Variable', monospace; color: var(--muted); }
+  .log :global(p) { margin: 0; }
+  .log :global(p:last-child) { color: var(--text); }
+  label { display: block; margin-top: .75rem; }
+</style>

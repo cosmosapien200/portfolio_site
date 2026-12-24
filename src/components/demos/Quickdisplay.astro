@@ -1,0 +1,15 @@
+<div class="panel"><canvas role="img" aria-label="LED matrix showing the time in Chennai"></canvas></div>
+<div class="deck needs-js">
+<form class="needs-js">
+  <label for="led">Send it a message</label>
+  <div class="row"><input id="led" type="text" maxlength="40" placeholder="HELLO LOKESH" autocomplete="off" /><button class="button primary">Send</button></div>
+</form>
+<div class="controls needs-js"><button type="button" class="button" data-buzz>Ring the buzzer</button><button type="button" class="button" data-clock>Show the time</button></div>
+</div>
+<style>
+  .panel { background: #dfe0e6; border-radius: 4px; padding: 12px; }
+  canvas { aspect-ratio: 32 / 8; }
+  .deck { display: flex; flex-wrap: wrap; align-items: end; gap: 0 1.25rem; margin-top: 1.25rem; }
+  form { flex: 1 1 18rem; }
+  .row { display: flex; gap: .5rem; margin-top: .4rem; }
+</style>

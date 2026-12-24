@@ -19,6 +19,7 @@ const projects = defineCollection({
       draft: z.boolean().default(false),
       cover: image().optional(),
       coverAlt: z.string().optional(),
+      thumb: image().optional(), // stands in for the cover in lists only
       logo: image().optional(),
       video: z
         .union([

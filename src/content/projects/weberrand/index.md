@@ -5,7 +5,7 @@ summary: Your AI agent hands over a whole browser chore in one call, and WebErra
 category: ai
 status: prototype
 date: 2026-12-12
-featured: 1
+featured: 3
 cover: ./cover.jpg
 coverAlt: WebErrandMCP title art, a glowing brain at a desk passing browser tasks to a small robot
 video: { src: /video/weberrand.mp4, length: '4:25' }

@@ -28,6 +28,7 @@ featured: 2                 # shows on the homepage; 1 is the large one
 draft: true                 # visible in dev, left out of the build
 cover: ./cover.jpg          # 16:9, at least 1600 px wide
 coverAlt: What the picture shows
+thumb: ./thumb.png          # used in lists when there is no cover
 logo: ./logo.png            # square
 video: { youtube: VIDEO_ID, length: '5:00' }
 demo: https://example.com
@@ -47,6 +48,8 @@ The long description, in Markdown.
 Without a cover, the site draws one from the project's name: each row is a letter as it would look on a serial line.
 
 **Videos:** prefer YouTube for new ones. To self-host, put the file in `public/video/` and use `video: { src: /video/file.mp4 }`. Each one stays in the Git history for good, so keep them small.
+
+**Demos:** a project gets an interactive demo when it has an entry in `src/data/demos.ts`, markup in `src/components/demos/`, a script in `src/scripts/demos/`, and a line for each in `src/components/Demo.astro`. The script loads only when the visitor scrolls near it.
 
 ## Write a post
 

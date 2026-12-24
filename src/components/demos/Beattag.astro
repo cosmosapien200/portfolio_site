@@ -1,0 +1,33 @@
+---
+// 1,000 people as a 40 x 25 grid. The first 12 wrong ones are shared by both systems.
+const wrong = Array.from({ length: 32 }, (_, i) => (i * 389 + 173) % 1000)
+const at = (n: number) => ({ cx: (n % 40) * 10 + 5, cy: Math.floor(n / 40) * 10 + 5 })
+---
+<fieldset>
+  <legend>If 1,000 impostors tried to pass as someone else</legend>
+  <label><input type="radio" name="eer" value="before" checked /><span>Before</span></label>
+  <label><input type="radio" name="eer" value="after" /><span>With BeatTag</span></label>
+</fieldset>
+<svg viewBox="0 0 400 250" aria-hidden="true">
+  <defs><pattern id="crowd" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2.6" /></pattern></defs>
+  <rect width="400" height="250" fill="url(#crowd)" />
+  {wrong.map((n, i) => <circle class:list={['in', i >= 12 && 'extra']} {...at(n)} r="4.6" />)}
+</svg>
+<p class="count before"><b>32</b> get in. Equal error rate, about 3.2%.</p>
+<p class="count after"><b>12</b> get in. Equal error rate, 1.17%.</p>
+<style>
+  fieldset { border: 0; margin: 0 0 1.25rem; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+  legend { font-weight: 700; padding: 0; margin-bottom: .75rem; }
+  label { position: relative; cursor: pointer; }
+  input { position: absolute; opacity: 0; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+  label span { display: block; padding: .55rem 1rem; border: 1.5px solid var(--text); border-radius: var(--radius); font-size: 1rem; }
+  input:checked + span { background: var(--text); color: var(--bg); }
+  input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+  svg { display: block; width: 100%; }
+  pattern circle { fill: var(--muted); opacity: .45; }
+  .in { fill: var(--wire); transform-box: fill-box; transform-origin: center; transition: transform .45s cubic-bezier(.3, 0, .2, 1); }
+  .count { margin: 1rem 0 0; }
+  .count b { font-size: 2.6rem; font-weight: 800; font-stretch: 112%; letter-spacing: -.03em; line-height: 1; margin-right: .15em; color: var(--wire); }
+  :global(.demo-body):has([value='after']:checked) .extra { transform: scale(0); }
+  :global(.demo-body):has([value='after']:checked) .before, :global(.demo-body):has([value='before']:checked) .after { display: none; }
+</style>

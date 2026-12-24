@@ -1,0 +1,41 @@
+---
+import Pcgkolect from './demos/Pcgkolect.astro'
+import Beattag from './demos/Beattag.astro'
+import Weberrand from './demos/Weberrand.astro'
+import Scanforge from './demos/Scanforge.astro'
+import Quickdisplay from './demos/Quickdisplay.astro'
+import Stegochat from './demos/Stegochat.astro'
+import Celestial from './demos/Celestial.astro'
+import { demos } from '../data/demos'
+interface Props { id: string }
+const { id } = Astro.props
+const parts: Record<string, typeof Pcgkolect> = {
+  pcgkolect: Pcgkolect, beattag: Beattag, weberrand: Weberrand, scanforge: Scanforge,
+  quickdisplay: Quickdisplay, stegochat: Stegochat, 'celestial-catalogue': Celestial,
+}
+const Part = parts[id]
+---
+<figure class="demo" data-demo={id}>
+  <div class="demo-body"><Part /></div>
+  <figcaption>{demos[id]}</figcaption>
+</figure>
+<script>
+  // Each demo's code is fetched only when the visitor gets close to it.
+  type Mod = { default: (root: HTMLElement) => void }
+  const load: Record<string, () => Promise<Mod>> = {
+    pcgkolect: () => import('../scripts/demos/pcgkolect'),
+    weberrand: () => import('../scripts/demos/weberrand'),
+    scanforge: () => import('../scripts/demos/scanforge'),
+    quickdisplay: () => import('../scripts/demos/quickdisplay'),
+    stegochat: () => import('../scripts/demos/stegochat'),
+    'celestial-catalogue': () => import('../scripts/demos/celestial'),
+  }
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) {
+      const el = e.target as HTMLElement
+      io.unobserve(el)
+      load[el.dataset.demo!]?.().then((m) => { m.default(el); el.dataset.ready = '' })
+    }
+  }, { rootMargin: '400px' })
+  document.querySelectorAll('[data-demo]').forEach((el) => io.observe(el))
+</script>

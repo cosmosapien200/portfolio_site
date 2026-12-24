@@ -3,10 +3,11 @@ title: BeatTag
 tagline: Recognizing a person by the sound of their heart
 summary: Research on using heart sounds as a biometric. BeatTag verifies identity by comparing embeddings of heart-sound recordings.
 category: ai
-featured: 3
+featured: 2
 metrics:
   - { value: 1.17%, label: 'equal error rate, down from about 3.2%' }
   - { value: 98.24%, label: verification accuracy }
+thumb: ./thumb.png
 stack: [Machine learning, Signal processing, Embedding-based verification]
 ---
 

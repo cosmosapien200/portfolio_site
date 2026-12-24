@@ -1,0 +1,51 @@
+---
+import { site } from '../data/site'
+---
+<section class="hire" id="contact">
+  <div class="wrap">
+    <h2>Hire me.</h2>
+    <div class="row">
+      <p class="say">{site.availability} I’m at my best where hardware, firmware and machine learning meet.</p>
+      <div>
+        <p class="mail"><a href={`mailto:${site.email}`}>{site.email}</a></p>
+        <p class="acts">
+          <button type="button" class="needs-js" data-copy={site.email}>Copy email</button>
+          <a href={site.resume}>Resume (PDF)</a>
+          <a href={site.github}>GitHub</a>
+          <a href={site.linkedin}>LinkedIn</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  const b = document.querySelector<HTMLButtonElement>('[data-copy]')!
+  b.addEventListener('click', async () => {
+    const text = b.dataset.copy!
+    let ok = false
+    try { await navigator.clipboard.writeText(text); ok = true } catch {
+      // The clipboard API needs HTTPS; this older route also works on a plain address.
+      const t = document.body.appendChild(document.createElement('textarea'))
+      t.value = text
+      t.select()
+      ok = document.execCommand('copy')
+      t.remove()
+      b.focus()
+    }
+    b.textContent = ok ? 'Copied' : 'Could not copy'
+    setTimeout(() => (b.textContent = 'Copy email'), 2000)
+  })
+</script>
+<style>
+  .hire { background: #b81c14; color: #fff; margin-top: var(--gap); padding-block: clamp(3.5rem, 8vw, 7rem); }
+  h2 { font-size: clamp(4rem, 17vw, 15rem); font-weight: 860; font-stretch: 125%; line-height: .82; letter-spacing: -.055em; margin-left: -.05em; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1.5rem clamp(2rem, 6vw, 6rem); align-items: end; margin-top: clamp(2rem, 5vw, 4rem); }
+  .say { font-size: 1.2rem; line-height: 1.5; margin: 0; max-width: 32em; }
+  .mail { font-size: clamp(1.25rem, 2.9vw, 2.3rem); font-weight: 720; font-stretch: 112%; letter-spacing: -.02em; margin: 0; overflow-wrap: anywhere; }
+  a, button { color: #fff; }
+  .acts { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: 1rem 0 0; }
+  button { font: inherit; background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; cursor: pointer; }
+  button:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline-color: #fff; }
+  @media (max-width: 760px) { .row { grid-template-columns: minmax(0, 1fr); } }
+</style>

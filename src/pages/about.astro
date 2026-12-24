@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro'
+import Hire from '../components/Hire.astro'
 import { site, bio, experience, skills, education, community } from '../data/site'
 ---
 <Base title="About" description="Background, experience, research and skills of Lokeshwaran P.">
@@ -7,6 +8,7 @@ import { site, bio, experience, skills, education, community } from '../data/sit
     <h1>About</h1>
     <div>
       {bio.map((p) => <p class="lead">{p}</p>)}
+      <p class="lead"><strong>{site.availability}</strong></p>
       <p class="actions">
         <a class="button primary" href={site.resume}>Resume (PDF)</a>
         <a class="button" href={`mailto:${site.email}`}>Email me</a>
@@ -50,11 +52,12 @@ import { site, bio, experience, skills, education, community } from '../data/sit
     <h2>Community and certification</h2>
     <div>{community.map((c) => <article><h3>{c.title}</h3><p>{c.text}</p></article>)}</div>
   </section>
+  <Hire slot="after" />
 </Base>
 <style>
   .top-align { align-items: start; }
   .block { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 4rem; border-top: 1px solid var(--rule); padding-top: 2rem; margin-top: 3.5rem; }
-  .block h2 { font-size: 1.3rem; }
+  .block h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
   h3 { font-size: 1.1rem; margin: 0; line-height: 1.4; }
   article + article { margin-top: 1.75rem; }
   .block p { margin: .35rem 0 0; }

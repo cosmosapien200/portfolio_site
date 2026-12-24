@@ -7,6 +7,7 @@ status: prototype
 date: 2026-03-28
 repos:
   - { label: StegoChat, url: https://github.com/cosmosapien200/StegoChat }
+thumb: ./thumb.png
 stack: [Python, Flask, OpenCV, Sentence Transformers, Local LLM, Docker]
 ---
 

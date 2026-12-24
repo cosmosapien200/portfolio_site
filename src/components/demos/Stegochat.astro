@@ -1,0 +1,25 @@
+---
+import cover from './steg-cover.jpg'
+---
+<canvas width="480" height="300" data-src={cover.src} role="img" aria-label="Photo of a breadboard prototype"></canvas>
+<div class="needs-js">
+  <label for="steg">Your secret message</label>
+  <textarea id="steg" rows="2">Hire Lokesh. Tell no one.</textarea>
+  <div class="controls">
+    <button type="button" class="button primary" data-hide>Hide it</button>
+    <button type="button" class="button" data-read disabled>Read it back</button>
+    <button type="button" class="button" data-diff aria-pressed="false" disabled>Show changes</button>
+  </div>
+  <p role="status">The photo has room for about 54,000 characters.</p>
+  <p class="files"><button type="button" data-save disabled>Save the image</button> <label>Read a saved one<input type="file" accept="image/png" /></label></p>
+</div>
+<style>
+  canvas { aspect-ratio: 8 / 5; height: auto; border-radius: 4px; background: var(--bg); margin-bottom: 1rem; }
+  textarea { margin-top: .4rem; resize: vertical; display: block; }
+  p { margin: .9rem 0 0; font-size: .95rem; overflow-wrap: anywhere; }
+  .files { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+  .files button, .files label { position: relative; font: inherit; font-weight: 400; background: none; border: 0; padding: .2rem 0; color: var(--accent); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+  .files button:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+  .files input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; font-size: 0; }
+  .files label:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+</style>

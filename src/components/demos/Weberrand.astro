@@ -1,0 +1,27 @@
+---
+const lanes = [
+  { name: 'Usual agent loop', note: 'one model call per click', s: 4.21, tok: 3987, usual: true },
+  { name: 'WebErrand, local model', note: 'first time it sees a chore', s: 4.57, tok: 1490 },
+  { name: 'WebErrand, skill cache', note: 'replays a chore it has learned', s: 0.84, tok: 188 },
+  { name: 'WebErrand, direct steps', note: 'plain code, no inference', s: 0.8, tok: 109 },
+]
+---
+<ul>
+  {lanes.map((l) => (
+    <li data-s={l.s} data-tok={l.tok} class:list={[l.usual && 'usual']}>
+      <p><strong>{l.name}</strong> <span>{l.note}</span></p>
+      <div class="track"><i style={`width:${(l.s / 4.57) * 100}%`}></i></div>
+      <p class="num"><span data-time>{l.s.toFixed(2)} s</span><span data-tokens>{l.tok.toLocaleString('en-US')} prompt tokens</span></p>
+    </li>
+  ))}
+</ul>
+<div class="controls needs-js"><button type="button" class="button primary">Start the race</button><span role="status"></span></div>
+<style>
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1rem; }
+  p { margin: 0; line-height: 1.4; }
+  p span { color: var(--muted); font-size: .95rem; }
+  .track { height: 1.35rem; margin: .4rem 0; border-bottom: 1px solid var(--muted); }
+  i { display: block; height: 100%; background: var(--blue); border-radius: 3px 3px 0 0; }
+  .usual i { background: var(--wire); }
+  .num { display: flex; justify-content: space-between; gap: 1rem; }
+</style>

@@ -1,0 +1,98 @@
+---
+import SignalTrace from './SignalTrace.astro'
+---
+<div class="pulse">
+  <div class="static"><SignalTrace /></div>
+  <canvas class="needs-js" aria-hidden="true"></canvas>
+  <button type="button" class="disc needs-js" aria-describedby="pulse-text"><span>Tap your pulse</span></button>
+  <p class="read needs-js" id="pulse-text" role="status">Tap the sensor in time with your heartbeat.</p>
+</div>
+<script>
+  import { loop, palette, reduced, surface } from '../scripts/lib'
+  import { heart, rhythm, setBpm } from '../scripts/signal'
+
+  const root = document.querySelector<HTMLElement>('.pulse')!
+  const canvas = root.querySelector('canvas')!
+  const disc = root.querySelector<HTMLButtonElement>('.disc')!
+  const text = root.querySelector<HTMLElement>('.read')!
+
+  // Beats leave the sensor on the left and travel down the wire.
+  let now = 10
+  let beats: { at: number; rr: number }[] = []
+  let taps: number[] = []
+  const period = () => 60 / rhythm.bpm
+  for (let t = 0; t <= now; t += period()) beats.push({ at: t, rr: period() })
+
+  const value = (t: number) => {
+    for (let i = beats.length - 1; i >= 0; i--) if (beats[i].at <= t) return heart(t - beats[i].at, beats[i].rr)
+    return 0
+  }
+  const draw = surface(canvas, (c, w, h) => {
+    const p = palette()
+    const start = disc.offsetLeft - canvas.offsetLeft + disc.offsetWidth - 6
+    const speed = Math.min(300, 170 + w * 0.1)
+    const mid = disc.offsetTop // the disc is centred on its top edge
+    const amp = Math.min(h * 0.4, 118)
+    c.beginPath()
+    for (let x = start; x <= w + 4; x += 1.5) {
+      const ease = Math.min(1, (x - start) / 40)
+      c.lineTo(x, mid - value(now - (x - start) / speed) * amp * ease)
+    }
+    c.lineJoin = 'round'
+    c.strokeStyle = p.wire
+    c.lineWidth = 4.5
+    c.stroke()
+  })
+  const kick = () => {
+    disc.animate([{ transform: 'scale(1)' }, { transform: 'scale(.955)', offset: 0.25 }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' })
+  }
+  loop(root, (dt) => {
+    now += dt
+    const last = beats[beats.length - 1]
+    const tapping = taps.length > 0 && now - taps[taps.length - 1] < 1.9
+    if (!tapping && now - last.at >= period()) {
+      beats.push({ at: now, rr: period() })
+      kick()
+    }
+    beats = beats.filter((b) => b.at > now - 14)
+    draw()
+  })
+  disc.addEventListener('pointerdown', (e) => { if (e.button === 0) tap() })
+  disc.addEventListener('click', (e) => { if (e.detail === 0) tap() }) // keyboard and assistive tech
+
+  let clock = 0
+  function tap() {
+    // With motion reduced the clock is stopped, so measure real time instead.
+    const real = performance.now() / 1000
+    if (reduced.matches) { now += Math.min(clock ? real - clock : 0.8, 1.5); clock = real }
+    if (taps.length && now - taps[taps.length - 1] > 2) taps = []
+    taps.push(now)
+    taps = taps.slice(-6)
+    beats.push({ at: now, rr: period() })
+    if (!reduced.matches) kick()
+    if (taps.length >= 3) {
+      const bpm = Math.round((60 * (taps.length - 1)) / (taps[taps.length - 1] - taps[0]))
+      if (bpm >= 35 && bpm <= 210) {
+        setBpm(bpm)
+        text.textContent = `${bpm} beats per minute. Scroll down to follow it through the device.`
+      } else text.textContent = 'That is too fast for a heart. Try again, one tap per beat.'
+    } else text.textContent = 'Keep going, one tap per beat.'
+    draw()
+  }
+</script>
+<style>
+  .pulse { position: relative; height: clamp(230px, 34vh, 330px); margin-top: clamp(1rem, 3vh, 2.5rem); }
+  canvas { position: absolute; top: 0; left: calc(50% - 50vw); width: 100vw; height: 100%; }
+  .static { margin-inline: calc(50% - 50vw); }
+  .disc {
+    position: absolute; left: 0; top: calc(50% - 1rem); translate: 0 -50%;
+    width: clamp(118px, 15vw, 168px); aspect-ratio: 1; padding: 0; border-radius: 50%; cursor: pointer; touch-action: manipulation; user-select: none;
+    border: clamp(14px, 1.9vw, 21px) solid var(--brass); background: #f3f1ec; color: #10141b;
+    font-family: inherit; font-size: 1rem; font-weight: 700; line-height: 1.15;
+  }
+  .disc span { display: block; max-width: 5.5em; margin: auto; }
+  .disc:hover { background: #fff; }
+  .disc:focus-visible { border-radius: 50%; }
+  .read { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; color: var(--muted); }
+  :global(.js) .static { display: none; }
+</style>

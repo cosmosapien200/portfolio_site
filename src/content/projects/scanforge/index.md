@@ -10,6 +10,7 @@ logo: ./logo.png
 repos:
   - { label: turntable firmware, url: https://github.com/cosmosapien200/scanForge_EM }
   - { label: phone app, url: https://github.com/cosmosapien200/scanForge_App }
+thumb: ./thumb.png
 stack: [ESP32, ESP-IDF, C, BLE, Flutter, Photogrammetry]
 ---
 

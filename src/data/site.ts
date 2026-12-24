@@ -1,12 +1,12 @@
 // Everything about you that is not a project or a post lives here.
 export const site = {
   name: 'Lokeshwaran P',
-  title: 'Lokeshwaran P, hardware and AI engineer',
+  title: 'Lokeshwaran P, embedded and edge AI engineer',
   description:
-    'Embedded firmware, signal processing, machine learning and backend work by Lokeshwaran P, a final-year Computer Science (AI/ML) student in Chennai.',
-  headline: 'I build systems at the intersection of hardware and intelligence.',
-  intro:
-    'I’m Lokesh, a final-year Computer Science (AI/ML) student in Chennai. I work across firmware, signal processing, machine learning and backend services, mostly on problems that need all of them at once.',
+    'Lokeshwaran P builds embedded devices and the AI that runs on them. Open to internships now and full-time roles from 2027.',
+  headline: 'I build the hardware, the firmware and the AI that runs on it.',
+  intro: 'I’m Lokesh, a final-year Computer Science (AI/ML) student in Chennai.',
+  availability: 'Open to internships now and full-time roles from 2027.',
   email: 'plokeshwaran@gmail.com',
   location: 'Chennai, India',
   github: 'https://github.com/cosmosapien200',

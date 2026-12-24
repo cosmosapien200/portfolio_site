@@ -27,8 +27,8 @@ const nav = [['/projects', 'Projects'], ['/blog', 'Blog'], ['/about', 'About']]
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={new URL(image, Astro.site)} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef1f1" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a1b" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e6eaee" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141519" />
     <script is:inline>
       // Runs before paint so a saved theme never flashes.
       try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t } catch {}
@@ -49,6 +49,7 @@ const nav = [['/projects', 'Projects'], ['/blog', 'Blog'], ['/about', 'About']]
       </nav>
     </header>
     <main id="main" class="wrap"><slot /></main>
+    <slot name="after" />
     <footer class="wrap bottom">
       <p>{site.name}, {site.location}</p>
       <p class="links">
@@ -65,6 +66,7 @@ const nav = [['/projects', 'Projects'], ['/blog', 'Blog'], ['/about', 'About']]
         const dark = (root.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark'
         root.dataset.theme = dark ? 'light' : 'dark'
         try { localStorage.setItem('theme', root.dataset.theme) } catch {}
+        dispatchEvent(new Event('themechange'))
       })
     </script>
   </body>

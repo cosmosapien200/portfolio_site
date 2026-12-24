@@ -5,9 +5,9 @@ summary: An open platform for collecting heart sounds. It judges each heartbeat 
 category: embedded
 status: active
 date: 2026-09-05
-featured: 2
+featured: 1
 cover: ./cover.jpg
-coverAlt: Breadboard prototype with an ESP32-S3, analog front end and piezoelectric sensor on a desk
+coverAlt: PCGKolect prototype with its analog front end, RV1103, audio converter and ESP32-S3 wired together, and a small screen reading READY
 logo: ./logo.png
 repos:
   - { label: ESP32 firmware, url: https://github.com/cosmosapien200/PCGKolect }
@@ -34,11 +34,16 @@ It is a research instrument for collecting data, not a diagnostic device.
 3. **Judge.** On the RV1103, a small 1D U-Net runs on the NPU and labels every 20 ms as S1, systole, S2, diastole or noise. A Viterbi decoder turns those labels into heartbeats, each marked usable or rejected.
 4. **Collect.** A phone app manages datasets, controls recording over BLE and transfers files over Wi-Fi with hash checks.
 
+![The analog front end: an op-amp, resistors and a capacitor soldered to a narrow green board](./front-end.jpg)
+
+
 Recording can start by itself after two seconds of usable beats, and keeps the audio from just before the trigger.
 
 ## Splitting the work between two chips
 
 The ESP32-S3 handles audio timing and radios. The RV1103 handles the model and owns the recordings. They talk over a UART link that negotiates up to 4 Mbaud and falls back if it can't hold that speed. On the ESP32, audio and link tasks run on one core while Wi-Fi and BLE run on the other, so the radios can't starve the audio path.
+
+![The RV1103 board beside a small screen that shows frames and bytes received from the ESP32-S3](./display.jpg)
 
 ## Results
 
@@ -54,4 +59,6 @@ Replaying 15 held-out recordings through the full C++ firmware gave 507 of 507 b
 
 ## Where it stands
 
-The hardware is still a breadboard prototype. Hardware, firmware and the data pipeline are all under active development.
+The hardware is still a breadboard prototype. Hardware, firmware and the data pipeline are all under active development. This is how it looked at the start, before the RV1103 and the soldered front end:
+
+![The first build: an ESP32-S3, converter and loose analog parts on a breadboard, with the piezo sensor on its cable](./first-build.jpg)

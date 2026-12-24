@@ -4,6 +4,8 @@ import { render } from 'astro:content'
 import Base from '../../layouts/Base.astro'
 import ProjectCover from '../../components/ProjectCover.astro'
 import Video from '../../components/Video.astro'
+import Demo from '../../components/Demo.astro'
+import { demos } from '../../data/demos'
 import { getProjects, categories, statuses } from '../../data/content'
 
 export async function getStaticPaths() {
@@ -14,6 +16,7 @@ const { project, next } = Astro.props
 const p = project.data
 const { Content } = await render(project)
 const og = p.cover && (await getImage({ src: p.cover, width: 1200, format: 'jpg' })).src
+const demo = project.id in demos
 const facts = [
   ['Category', categories[p.category]],
   ['Status', p.status && statuses[p.status]],
@@ -47,10 +50,17 @@ const facts = [
       </div>
     </header>
 
-    <div class="media" style={!p.video && p.cover ? `max-width:${p.cover.width}px` : undefined}>
+    {demo && (
+      <section class="try" aria-labelledby="try-title">
+        <h2 id="try-title">Try it</h2>
+        <Demo id={project.id} />
+      </section>
+    )}
+
+    {(p.video || p.cover || !demo) && <div class="media" style={!p.video && p.cover ? `max-width:${p.cover.width}px` : undefined}>
       {p.video ? <Video project={project} /> : <ProjectCover project={project} sizes="(max-width: 1160px) 100vw, 1120px" eager />}
       {p.video?.length && <p class="meta">Video, {p.video.length}</p>}
-    </div>
+    </div>}
 
     {p.metrics.length > 0 && (
       <dl class="metrics">
@@ -73,15 +83,16 @@ const facts = [
 </Base>
 <style>
   .title { display: flex; align-items: center; gap: 1.1rem; }
-  .title h1 { overflow-wrap: anywhere; min-width: 0; }
+  .title h1 { overflow-wrap: anywhere; min-width: 0; font-size: clamp(2.1rem, 5vw, 3.8rem); }
   .logo { flex: none; width: clamp(48px, 7vw, 64px); height: auto; aspect-ratio: 1; object-fit: contain; background: #fff; border-radius: 10px; padding: 4px; }
   .tagline { font-size: clamp(1.15rem, 2vw, 1.4rem); line-height: 1.4; color: var(--muted); margin: .75rem 0 0; }
   .repos { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; margin: 1.5rem 0 0; }
+  .try { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 44rem); gap: 1rem 4rem; margin-top: clamp(2.25rem, 5vw, 3.5rem); }
   .media { margin-top: clamp(2.25rem, 5vw, 3.5rem); }
   .media .meta { margin: .75rem 0 0; }
   .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1.75rem 2.5rem; margin: clamp(2.25rem, 5vw, 3.5rem) 0 0; }
-  .metrics div { display: flex; flex-direction: column-reverse; justify-content: flex-end; border-top: 1px solid var(--rule); padding-top: .9rem; }
-  .metrics dd { margin: 0; font-size: 2rem; line-height: 1.15; font-weight: 600; font-stretch: 108%; font-variant-numeric: tabular-nums; }
+  .metrics div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+  .metrics dd { margin: 0; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.05; font-weight: 800; font-stretch: 112%; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
   .metrics dt { color: var(--muted); line-height: 1.45; margin-top: .3rem; }
   .body { display: grid; grid-template-columns: minmax(0, 42rem) 15rem; justify-content: space-between; gap: 3rem; margin-top: clamp(2.5rem, 6vw, 4.5rem); }
   .facts { margin: 0; font-size: .97rem; }
@@ -89,5 +100,5 @@ const facts = [
   .facts dt { color: var(--muted); }
   .facts dd { margin: 0; }
   .next { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; margin-top: var(--gap); }
-  @media (max-width: 860px) { .body { grid-template-columns: minmax(0, 1fr); } .facts { order: -1; } }
+  @media (max-width: 860px) { .body { grid-template-columns: minmax(0, 1fr); } .facts { order: -1; } .try { grid-template-columns: minmax(0, 1fr); } }
 </style>
