@@ -178,8 +178,8 @@ const steps = [
   li:first-child { min-height: 56vh; }
   h3 { font-size: 1.5rem; margin: 0; }
   li p { margin: .75rem 0 0; }
-  :global(.js) li { transition: opacity .3s; opacity: .35; }
-  :global(.js) li.on { opacity: 1; }
+  :global(.js) li { transition: color .3s; color: var(--muted); }
+  :global(.js) li.on { color: var(--text); }
   .stage { --bleed: max(var(--gutter), 50vw - 39rem); position: sticky; top: 0; height: 100vh; margin-right: calc(var(--bleed) * -1); }
   canvas { display: block; width: 100%; height: 100%; }
   .real { margin: 2rem 0 0; }
