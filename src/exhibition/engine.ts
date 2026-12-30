@@ -46,7 +46,7 @@ export async function openHall(host: HTMLElement, info: Info[], on: Events, opts
 
   let ratio = Math.min(devicePixelRatio || 1, 2)
   const list = opts.only ? stations.filter((s) => s.id === opts.only) : stations
-  const total = list.length + 1
+  const total = list.length + 2
   let done = 0
   on.progress(0, total)
   await document.fonts.ready
@@ -143,6 +143,8 @@ export async function openHall(host: HTMLElement, info: Info[], on: Events, opts
 
   // --- visitor ---
   const me = { x: start.x, z: start.z, yaw: start.yaw, pitch: 0 }
+  /** Jumping: height above the floor, vertical speed, how far the knees are bent, and how long a press still counts. */
+  const air = { y: 0, v: 0, bend: 0, asked: 0 }
   const keys = new Set<string>()
   let trip: { pts: P2[]; lens: number[]; len: number; t: number; dur: number; yaw0: number; pitch0: number; yaw1: number | null; pitch1: number } | null = null
   let current: string | null = null, clock = 0, paused = false, running = false, raf = 0, last = 0, stride = 0, strides = 0
@@ -198,6 +200,7 @@ export async function openHall(host: HTMLElement, info: Info[], on: Events, opts
       // No flying for people who asked for less motion: arrive at once.
       const [x, z] = nearest(...to)
       Object.assign(me, { x, z, yaw, pitch })
+      air.y = air.v = air.bend = 0
       trip = null
       host.animate([{ opacity: 0 }, { opacity: 1 }], 220)
       return
@@ -221,7 +224,7 @@ export async function openHall(host: HTMLElement, info: Info[], on: Events, opts
     if (!p) return { x: 0, y: 0, lx: 0, ly: 0 }
     const dz = (v: number) => (Math.abs(v) < 0.16 ? 0 : v)
     p.buttons.forEach((b, i) => {
-      if (b.pressed && !held.has(i)) { if (i === 0) act(); if (i === 4) next(-1); if (i === 5) next(1); if (i === 3) setDark(!darkTo) }
+      if (b.pressed && !held.has(i)) { if (i === 0) act(); if (i === 1) jump(); if (i === 4) next(-1); if (i === 5) next(1); if (i === 3) setDark(!darkTo) }
       if (b.pressed) held.add(i); else held.delete(i)
     })
     return { x: dz(p.axes[0]), y: dz(p.axes[1]), lx: dz(p.axes[2]), ly: dz(p.axes[3]) }
@@ -260,15 +263,28 @@ export async function openHall(host: HTMLElement, info: Info[], on: Events, opts
       moved = Math.hypot(x - me.x, z - me.z)
       me.x = x; me.z = z
     }
+    // Up and down. Holding Space keeps hopping.
+    if (air.y === 0 && (air.asked > 0 || keys.has('Space'))) { air.v = 4.2; air.asked = 0; stride = 0; audio.jump() }
+    air.asked = Math.max(0, air.asked - dt)
+    if (air.y > 0 || air.v > 0) {
+      air.y += air.v * dt - 6 * dt * dt
+      air.v -= 12 * dt
+      if (air.y <= 0) { audio.land(); air.bend = still ? 0 : 0.11; air.y = air.v = stride = 0 }
+      return
+    }
+    air.bend *= Math.exp(-dt * 9)
     stride += moved
-    if (stride > 0.78) { stride = 0; audio.footstep(strides++) }
+    const pace = moved / Math.max(dt, 0.001)
+    if (stride > (pace > 4 ? 1.25 : 0.78)) { stride = 0; audio.footstep(strides++, pace > 4) }
   }
+  // A press just before landing still counts.
+  const jump = () => { air.asked = 0.15 }
 
   const eye = new THREE.Vector3(), frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 4)
   function frame(dt: number, draw = true) {
     walk(dt)
     if (dark !== darkTo) { dark = still ? darkTo : Math.abs(darkTo - dark) < 0.02 ? darkTo : dark + (darkTo - dark) * (1 - Math.exp(-dt * 5)); applyDark() }
-    camera.position.set(me.x, EYE, me.z)
+    camera.position.set(me.x, EYE + air.y - air.bend, me.z)
     camera.rotation.set(me.pitch, me.yaw, 0)
     camera.updateMatrixWorld()
     setCurrent()
@@ -280,13 +296,14 @@ export async function openHall(host: HTMLElement, info: Info[], on: Events, opts
       root.visible = frustum.intersectsSphere(ball)
       if ((root.visible || s.id === current) && ball.center.distanceTo(camera.position) < 17) ex.update?.(paused ? 0 : dt, clock, s.id === current)
     }
-    audio.listener(me.x, me.z, me.yaw)
+    audio.listener(me.x, camera.position.y, me.z, me.yaw)
     on.moved(me.x, me.z, me.yaw)
     if (draw) renderer.render(scene, camera)
   }
   // Watch the frame rate and give up detail before giving up smoothness.
   let slow = 0, count = 0, tier = 0
   const tune = (ms: number) => {
+    if (ms > 120) return // a single hiccup, or a tab coming back, says nothing about the machine
     count++
     if (ms > 24) slow++
     if (count < 50) return
@@ -301,7 +318,7 @@ export async function openHall(host: HTMLElement, info: Info[], on: Events, opts
   }
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick)
-    const ms = now - last
+    const ms = Math.max(0, now - last) // the first frame's timestamp can be from before the start
     last = now
     frame(Math.min(ms / 1000, 0.06))
     tune(ms)
@@ -400,6 +417,8 @@ export async function openHall(host: HTMLElement, info: Info[], on: Events, opts
     const t = e.target as HTMLElement
     if (t.closest('input, select, textarea, dialog')) return
     if (/^(Key[WASD]|Arrow|Shift)/.test(e.code)) { keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault() }
+    // On a focused button or link, Space still presses it.
+    if (e.code === 'Space' && !t.closest('button, a, summary')) { e.preventDefault(); if (!e.repeat) { keys.add(e.code); jump() } }
     if (e.repeat) return
     if (e.code === 'KeyE' || (e.code === 'Enter' && t === canvas)) act()
     if (e.code === 'BracketLeft') next(-1)
@@ -414,8 +433,32 @@ export async function openHall(host: HTMLElement, info: Info[], on: Events, opts
   camera.aspect = host.clientWidth / host.clientHeight
   if (opts.at) { const s = list.find((q) => q.id === opts.at); if (s) { Object.assign(me, poseAt(s)); lastStop = list.indexOf(s) } }
   applyDark()
-  new ResizeObserver(size).observe(host)
   size()
+  // Get everything onto the graphics card while the loading bar is still up. Left alone, each object is prepared the
+  // first time it comes into view, which stutters when someone looks around quickly.
+  const warm = async () => {
+    const mirror = room.floor.getRenderTarget()
+    // The reflection needs its own version of every shader.
+    for (const target of [mirror, null]) { renderer.setRenderTarget(target); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await ready }
+    const hidden: THREE.Object3D[] = [], culled: THREE.Object3D[] = []
+    scene.traverse((o) => {
+      if (!o.visible) { o.visible = true; hidden.push(o) }
+      if (o.frustumCulled) { o.frustumCulled = false; culled.push(o) }
+      const m = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined
+      if (m?.map?.image) renderer.initTexture(m.map)
+    })
+    for (const { ex } of live.values()) ex.update?.(0, 0, false)
+    renderer.render(scene, camera)
+    // Reading a pixel back waits until the card has really finished, rather than just queued the work.
+    const gl = renderer.getContext()
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+    for (const o of hidden) o.visible = false
+    for (const o of culled) o.frustumCulled = true
+  }
+  await warm().catch((e) => console.warn('Could not prepare the hall ahead of time', e))
+  frame(0)
+  on.progress(++done, total)
+  new ResizeObserver(size).observe(host)
 
   return {
     canvas, goTo, next, act, setDark, run, lock,
@@ -429,13 +472,13 @@ export async function openHall(host: HTMLElement, info: Info[], on: Events, opts
     toEntrance() { go([start.x, start.z], start.yaw, 0) },
     /** For the still pictures and the tests. */
     pose(x: number, z: number, yaw: number, pitch: number, fov?: number) {
-      trip = null; Object.assign(me, { x, z, yaw, pitch })
+      trip = null; Object.assign(me, { x, z, yaw, pitch }); air.y = air.v = air.bend = 0
       if (fov) { camera.fov = fov; camera.updateProjectionMatrix() }
       frame(0)
     },
     advance(seconds: number) { for (let t = 0; t < seconds; t += 1 / 30) frame(1 / 30, false); frame(0) },
     project(x: number, y: number, z: number) { eye.set(x, y, z).project(camera); return [(eye.x + 1) / 2, (1 - eye.y) / 2, eye.z] },
-    stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, tier, ratio }),
+    stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, tier, ratio, height: air.y }),
     partition: PARTITION,
   }
 }

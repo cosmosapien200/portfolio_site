@@ -393,54 +393,113 @@ const build: Build = (kit) => {
     const clean = heart(mod(s), RR) + noise(s) * 0.03
     return isNoise(s) ? clean * 0.5 + noise(s * 0.8 + 7) * 0.85 + Math.sin(s * 17) * 0.3 : clean
   }
-  const wall = kit.panel(SW, SH, 1600 / SW, (c, W, H) => {
-    const text = (s: string, x: number, y: number, size: number, color = INK, align: CanvasTextAlign = 'left', font: string = fonts.body, weight = 500) => {
-      c.fillStyle = color; c.font = `${weight} ${size}px ${font}`; c.textAlign = align; c.textBaseline = 'middle'
-      c.fillText(s, x, y)
-    }
-    const R0 = W - 36, SPEED = 300, x = (s: number) => R0 - (now - s) * SPEED, t0 = now - (R0 - 36) / SPEED
+  // The background is painted once. Everything that scrolls is geometry, because repainting and uploading a picture this
+  // size on every step costs more than the rest of the hall put together.
+  type C2 = CanvasRenderingContext2D
+  const text = (c: C2, s: string, x: number, y: number, size: number, color = INK, align: CanvasTextAlign = 'left', font: string = fonts.body, weight = 500) => {
+    c.fillStyle = color; c.font = `${weight} ${size}px ${font}`; c.textAlign = align; c.textBaseline = 'middle'
+    c.fillText(s, x, y)
+  }
+  const PW = 1600, L0 = 36, R0 = PW - 36, SPEED = 300
+  const cell: Record<string, string> = { S1: CORAL, S2: SAGE, systole: '#7a817e', diastole: '#3b4040' }
+  const wall = kit.panel(SW, SH, PW / SW, (c, W, H) => {
     c.fillStyle = '#121414'; c.fillRect(0, 0, W, H)
-    text('Heart sound, judged beat by beat', 36, 48, 38, INK, 'left', fonts.title, 600)
-    text('Simulated signal', R0, 48, 32, MUTED, 'right')
-    const hatch = (x0: number, y: number, w: number, h: number) => {
-      c.save(); c.beginPath(); c.rect(x0, y, w, h); c.clip()
-      c.fillStyle = '#2b2f2f'; c.fillRect(x0, y, w, h)
-      c.strokeStyle = AMBER; c.lineWidth = 3
-      for (let i = Math.floor(x0 / 12) * 12 - h; i < x0 + w; i += 12) { c.beginPath(); c.moveTo(i, y + h); c.lineTo(i + h, y); c.stroke() }
-      c.restore()
-    }
-    const cell: Record<string, string> = { S1: CORAL, S2: SAGE, systole: '#7a817e', diastole: '#3b4040' }
-    c.save(); c.beginPath(); c.rect(36, 80, R0 - 36, 410); c.clip()
-    for (let k = Math.floor(t0 / RR); k * RR < now; k++) {
-      const a = x(k * RR), w = RR * SPEED, done = (k + 1) * RR <= now
-      const bad = disturbed.some(([p, q]) => p < (k + 1) * RR && q > k * RR)
-      c.strokeStyle = !done ? '#3b4040' : bad ? AMBER : '#4f6a5c'; c.lineWidth = 3
-      c.beginPath(); c.roundRect(a + 4, 88, w - 8, 394, 10); c.stroke()
-      if (done) {
-        if (bad) { c.fillStyle = 'rgba(230,171,66,.1)'; c.fill() }
-        text(bad ? 'Rejected' : 'Usable', a + w / 2, 120, 34, bad ? AMBER : SAGE, 'center', fonts.body, 600)
-      }
-    }
-    // One cell for every 20 ms, the step the model labels at.
-    for (let i = Math.floor(t0 * 50); i < now * 50 - 1; i++) {
-      const s = (i + 0.5) / 50, cx = x(i / 50)
-      if (isNoise(s)) hatch(cx, 420, 5, 46)
-      else { c.fillStyle = cell[labelAt(mod(s), RR)]; c.fillRect(cx, 420, 5, 46) }
-    }
-    c.beginPath()
-    for (let i = Math.floor(t0 * 150); i <= now * 150; i++) c.lineTo(x(i / 150), 275 - Math.max(-1.25, Math.min(1.25, signal(i / 150))) * 108)
-    c.strokeStyle = CORAL; c.lineWidth = 4; c.lineJoin = 'round'
-    c.stroke()
-    c.restore()
+    text(c, 'Heart sound, judged beat by beat', 36, 48, 38, INK, 'left', fonts.title, 600)
+    text(c, 'Simulated signal', R0, 48, 32, MUTED, 'right')
     c.fillStyle = MUTED; c.fillRect(R0, 88, 2, 394)
     let lx = 36
     for (const [name, color] of [['S1', CORAL], ['Systole', cell.systole], ['S2', SAGE], ['Diastole', cell.diastole], ['Noise', '']]) {
-      if (color) { c.fillStyle = color; c.fillRect(lx, 525, 34, 30) } else hatch(lx, 525, 34, 30)
-      text(name, lx + 48, 541, 32, MUTED)
+      if (color) { c.fillStyle = color; c.fillRect(lx, 525, 34, 30) } else {
+        c.save(); c.beginPath(); c.rect(lx, 525, 34, 30); c.clip()
+        c.fillStyle = '#2b2f2f'; c.fillRect(lx, 525, 34, 30)
+        c.strokeStyle = AMBER; c.lineWidth = 4
+        for (let i = lx - 12; i < lx + 40; i += 10) { c.beginPath(); c.moveTo(i, 555); c.lineTo(i + 9, 525); c.stroke() }
+        c.restore()
+      }
+      text(c, name, lx + 48, 541, 32, MUTED)
       lx += 48 + c.measureText(name).width + 50
     }
-    text('One label every 20 ms', R0, 541, 32, MUTED, 'right')
+    text(c, 'One label every 20 ms', R0, 541, 32, MUTED, 'right')
   })
+  // Laid out in the same pixels as the background: x to the right, y down.
+  const trace = new THREE.Group()
+  trace.scale.set(SW / PW, -SW / PW, 1)
+  trace.position.set(-SW / 2, SY + SH / 2, SZ)
+  group.add(trace)
+  /** Four-cornered patches, rewritten in place whenever the trace moves. */
+  const patches = (max: number, z: number, material: T.MeshBasicMaterial) => {
+    const g = new THREE.BufferGeometry(), pos = new Float32Array(max * 12), extra = new Float32Array(max * (material.map ? 8 : 12))
+    for (let i = 2; i < pos.length; i += 3) pos[i] = z
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage))
+    g.setAttribute(material.map ? 'uv' : 'color', new THREE.BufferAttribute(extra, material.map ? 2 : 3).setUsage(THREE.DynamicDrawUsage))
+    g.setIndex(Array.from({ length: max }, (_, i) => [0, 1, 2, 0, 2, 3].map((k) => i * 4 + k)).flat())
+    const m = new THREE.Mesh(g, material)
+    m.frustumCulled = false
+    trace.add(m)
+    let n = 0
+    const put = (...xy: number[]) => { for (let k = 0; k < 4; k++) { pos[n * 12 + k * 3] = xy[k * 2]; pos[n * 12 + k * 3 + 1] = xy[k * 2 + 1] } }
+    return {
+      start() { n = 0 },
+      /** Corners in order around the patch, one flat colour. */
+      flat(c: T.Color, ...xy: number[]) { if (n < max) { put(...xy); for (let k = 0; k < 4; k++) c.toArray(extra, n * 12 + k * 3); n++ } },
+      /** An upright piece of the picture atlas, from u0 to u1. */
+      picture(x0: number, x1: number, y0: number, y1: number, u0: number, u1: number) {
+        if (n < max) { put(x0, y0, x1, y0, x1, y1, x0, y1); extra.set([u0, 1, u1, 1, u1, 0, u0, 0], n * 8); n++ }
+      },
+      finish() { g.setDrawRange(0, n * 6); for (const a of Object.values(g.attributes)) (a as T.BufferAttribute).needsUpdate = true },
+    }
+  }
+  // The frame round each beat, in its three states: still arriving, usable, rejected.
+  const BW = RR * SPEED, TILE = Math.ceil(BW)
+  const frames = document.createElement('canvas')
+  frames.width = TILE * 3; frames.height = 410
+  for (let k = 0; k < 3; k++) {
+    const c = frames.getContext('2d')!, x = k * TILE
+    c.strokeStyle = ['#3b4040', '#4f6a5c', AMBER][k]; c.lineWidth = 3
+    c.beginPath(); c.roundRect(x + 4, 8, TILE - 8, 394, 10); c.stroke()
+    if (k === 2) { c.fillStyle = 'rgba(230,171,66,.1)'; c.fill() }
+    if (k) text(c, k === 2 ? 'Rejected' : 'Usable', x + TILE / 2, 40, 34, k === 2 ? AMBER : SAGE, 'center', fonts.body, 600)
+  }
+  const framesMap = new THREE.CanvasTexture(frames)
+  framesMap.colorSpace = THREE.SRGBColorSpace
+  framesMap.anisotropy = 8
+  const plain = () => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide })
+  const boxes = patches(12, 0.002, new THREE.MeshBasicMaterial({ map: framesMap, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }))
+  const cells = patches(520, 0.004, plain()), line = patches(800, 0.006, plain())
+  const tint = Object.fromEntries(Object.entries({ ...cell, amber: AMBER, back: '#2b2f2f' }).map(([k, v]) => [k, new THREE.Color(v)]))
+  const scroll = () => {
+    const x = (s: number) => R0 - (now - s) * SPEED, t0 = now - (R0 - L0) / SPEED, fit = (v: number) => Math.max(L0, Math.min(R0, v))
+    boxes.start()
+    for (let k = Math.floor(t0 / RR); k * RR < now; k++) {
+      const a = x(k * RR), l = fit(a), r = fit(a + BW)
+      const state = (k + 1) * RR > now ? 0 : disturbed.some(([p, q]) => p < (k + 1) * RR && q > k * RR) ? 2 : 1
+      boxes.picture(l, r, 80, 490, (state + (l - a) / BW) / 3, (state + (r - a) / BW) / 3)
+    }
+    boxes.finish()
+    // One cell for every 20 ms, the step the model labels at.
+    cells.start()
+    for (let i = Math.floor(t0 * 50); i < now * 50 - 1; i++) {
+      const s = (i + 0.5) / 50, a = x(i / 50), l = fit(a), r = fit(a + 5), bad = isNoise(s)
+      cells.flat(bad ? tint.back : tint[labelAt(mod(s), RR)], l, 420, r, 420, r, 466, l, 466)
+      if (bad && i % 2 === 0) cells.flat(tint.amber, fit(a + 14), 420, fit(a + 18), 420, fit(a + 4), 466, fit(a), 466)
+    }
+    cells.finish()
+    line.start()
+    let px = 0, py = 0, nx = 0, ny = 0, begun = false
+    for (let i = Math.ceil(t0 * 150); i <= now * 150; i++) {
+      const cx = x(i / 150), cy = 275 - Math.max(-1.25, Math.min(1.25, signal(i / 150))) * 108
+      if (begun) {
+        // Each piece starts on the edge where the last one ended, so sharp peaks have no gaps.
+        const d = Math.hypot(cx - px, cy - py) || 1, mx = (-(cy - py) / d) * 2.2, my = ((cx - px) / d) * 2.2
+        if (!nx && !ny) { nx = mx; ny = my }
+        line.flat(tint.S1, px + nx, py + ny, cx + mx, cy + my, cx - mx, cy - my, px - nx, py - ny)
+        nx = mx; ny = my
+      }
+      px = cx; py = cy; begun = true
+    }
+    line.finish()
+  }
+  scroll()
   wall.mesh.position.set(0, SY, SZ)
   group.add(wall.mesh)
 
@@ -490,11 +549,13 @@ const build: Build = (kit) => {
       disc.position.set(discAt.x + Math.sin((t - from) * 31) * 0.022 * shake, discAt.y + Math.abs(Math.sin((t - from) * 23)) * 0.012 * shake, discAt.z)
       disc.rotation.z = Math.sin((t - from) * 19) * 0.07 * shake
       movePulses()
-      if (dirty || Math.abs(t - painted) >= (near ? 1 / 30 : 1 / 10) - 0.002) {
+      if (dirty || t !== before) {
+        while (disturbed.length && disturbed[0][1] < t - 7) disturbed.shift()
+        scroll()
+      }
+      if (dirty || Math.abs(t - painted) >= 0.1) {
         painted = t
         dirty = false
-        while (disturbed.length && disturbed[0][1] < t - 7) disturbed.shift()
-        wall.paint()
         if (oledState() !== shown) screen.paint()
       }
     },

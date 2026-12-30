@@ -13,8 +13,10 @@ const lit = /* glsl */ `
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
   vec3 bounce(vec2 uv) {
     vec3 d = texture2D(day, uv).rgb, n = texture2D(night, uv).rgb;
-    return mix(d * d, n * n, dark) * ${RANGE.toFixed(1)} + (hash(gl_FragCoord.xy) - .5) * .006;
-  }`
+    return mix(d * d, n * n, dark) * ${RANGE.toFixed(1)};
+  }
+  // Hides colour steps in smooth gradients. Half a shade at most, so it can't be seen as grain.
+  vec3 dither() { return vec3((hash(gl_FragCoord.xy) - .5) / 255.); }`
 const uvs = (f: Face) => {
   const x0 = f.px / SIZE, x1 = (f.px + f.w) / SIZE, y0 = f.py / SIZE, y1 = (f.py + f.h) / SIZE
   return [x0, y0, x1, y0, x1, y1, x0, y1]
@@ -57,6 +59,7 @@ export async function makeRoom() {
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        gl_FragColor.rgb += dither();
       }`,
   }))
 
@@ -92,14 +95,21 @@ export async function makeRoom() {
             vec3 v = normalize(cameraPosition - vW);
             float f = .035 + .5 * pow(1. - max(v.y, 0.), 4.);
             vec2 s = vP.xy / vP.w;
-            float lod = 1.3 + n * 1.5;
-            vec2 o = (vec2(hash(gl_FragCoord.xy), hash(gl_FragCoord.yx + 7.)) - .5) * .008;
-            vec3 r = texture2D(tDiffuse, s + o, lod).rgb * .5 + texture2D(tDiffuse, s - o * 1.7, lod + .8).rgb * .5;
+            // The same taps for every pixel: random ones would leave a grain that slides along with the camera.
+            // How rough it looks depends on the spot on the floor, so the texture stays put as you walk.
+            float rough = .015 + n * .013;
+            vec3 r = vec3(0.);
+            for (int i = 0; i < 12; i++) {
+              float a = float(i) * 2.39996, d = sqrt((float(i) + .5) / 12.) * rough;
+              r += texture2D(tDiffuse, s + vec2(cos(a), sin(a)) * d, 2.2 + n).rgb;
+            }
+            r /= 12.;
             c = mix(c, r, f * mirror);
           }
           gl_FragColor = vec4(c, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
+          gl_FragColor.rgb += dither();
         }`,
     },
   })

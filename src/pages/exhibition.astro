@@ -33,9 +33,10 @@ const titles = Object.fromEntries(info.map((i) => [i.id, i.title]))
           <div class="tw"><dt>Look around</dt><dd>Drag</dd></div>
           <div class="hw"><dt>Look around</dt><dd>Move the mouse. <kbd>Esc</kbd> frees it, a click locks it again</dd></div>
           <div class="hw"><dt>Walk</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys</dd></div>
+          <div class="hw"><dt>Jump</dt><dd><kbd>Space</kbd></dd></div>
           <div class="hw"><dt>Try an exhibit</dt><dd><kbd>E</kbd> or click it</dd></div>
-          <div class="hw"><dt>Jump to one</dt><dd><kbd>1</kbd> to <kbd>7</kbd>, or <kbd>[</kbd> and <kbd>]</kbd></dd></div>
-          <div class="hw"><dt>Controller</dt><dd>Sticks to move and look, A to try, bumpers for next</dd></div>
+          <div class="hw"><dt>Go straight to one</dt><dd><kbd>1</kbd> to <kbd>7</kbd>, or <kbd>[</kbd> and <kbd>]</kbd></dd></div>
+          <div class="hw"><dt>Controller</dt><dd>Sticks to move and look, A to try, B to jump, bumpers for next</dd></div>
         </dl>
       </div>
     </section>
@@ -77,6 +78,7 @@ const titles = Object.fromEntries(info.map((i) => [i.id, i.title]))
   const info = JSON.parse(hallEl.dataset.info!) as { id: string; letter: string; title: string; tagline: string; facts: string[] }[]
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
   const q = new URLSearchParams(location.search)
+  let lastSpot = ''
   let hall: Hall | undefined, opening = false, near: string | null = null, sound = false
 
   const you = $('.map .you') as unknown as SVGPathElement
@@ -126,18 +128,26 @@ const titles = Object.fromEntries(info.map((i) => [i.id, i.title]))
         progress: (d, t) => (bar.style.width = `${(d / t) * 100}%`),
         near: (id) => { near = id; if (id) history.replaceState(null, '', `#${id}`); paint() },
         changed: paint,
-        moved: (x, z, yaw) => you.setAttribute('transform', `translate(${(x + 12.8).toFixed(2)} ${(z + 34.4).toFixed(2)}) rotate(${((-yaw * 180) / Math.PI).toFixed(1)}) scale(1.5)`),
+        moved: (x, z, yaw) => {
+          const spot = `translate(${(x + 12.8).toFixed(2)} ${(z + 34.4).toFixed(2)}) rotate(${((-yaw * 180) / Math.PI).toFixed(1)}) scale(1.5)`
+          if (spot !== lastSpot) you.setAttribute('transform', (lastSpot = spot))
+        },
         hover: (id) => hallEl.classList.toggle('aim', id !== null),
         locked: (v) => { hallEl.classList.toggle('locked', v); tip(v); paint() },
       }, { dark: q.has('night') || (!q.has('day') && isDark()), still: calm.matches, only: q.get('only') ?? undefined, at })
       calm.addEventListener('change', () => hall!.setStill(calm.matches))
+      if (!q.has('hold')) {
+        // Let it run for a moment behind this page, so the first frames anyone sees are already smooth.
+        hall.run(true)
+        await new Promise((r) => setTimeout(r, 250))
+      }
       gate.hidden = true
       ui.hidden = q.has('bare')
       if (innerWidth < 720) $<HTMLDetailsElement>('.map').open = false
       paint()
       tip(false)
       makeRoom()
-      if (!q.has('hold')) { hall.run(true); hall.canvas.focus({ preventScroll: true }); lockMouse() }
+      if (!q.has('hold')) { hall.canvas.focus({ preventScroll: true }); lockMouse() }
       if (import.meta.env.DEV) Object.assign(window, { hall })
     } catch (e) {
       console.error(e)
@@ -146,6 +156,8 @@ const titles = Object.fromEntries(info.map((i) => [i.id, i.title]))
     }
   }
   enter.addEventListener('click', () => open())
+  // Fetch the 3D code while the visitor reads this page, so Enter is quicker.
+  if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) setTimeout(() => import('../exhibition/engine').catch(() => {}), 1200)
   $('#act').addEventListener('click', () => hall!.act())
   $('#prev').addEventListener('click', () => hall!.next(-1))
   $('#next').addEventListener('click', () => hall!.next(1))
