@@ -50,7 +50,11 @@ export async function makeRoom() {
     side: THREE.DoubleSide, vertexColors: true, uniforms: { day: { value: day }, night: { value: night }, dark },
     vertexShader: `varying vec2 vUv; varying vec3 vC; void main() { vUv = uv; vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
     fragmentShader: `varying vec2 vUv; varying vec3 vC; ${lit}
-      void main() { gl_FragColor = vec4(vC * bounce(vUv), 1.);
+      void main() {
+        vec3 c = vC * bounce(vUv);
+        // Walls cut by the mirror's near plane can give a few invalid pixels, which the floor's blur would spread into a white patch.
+        if (!(c.r >= 0. && c.g >= 0. && c.b >= 0. && c.r + c.g + c.b < 50.)) c = vec3(0.);
+        gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

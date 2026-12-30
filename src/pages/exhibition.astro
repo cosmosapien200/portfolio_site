@@ -110,13 +110,9 @@ const titles = Object.fromEntries(info.map((i) => [i.id, i.title]))
   const lockMouse = () => { if (byMouse) hall?.lock() }
   const isDark = () => (document.documentElement.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark'
 
-  // Says how to lock the mouse for as long as it is free, and how to free it for a moment after locking.
-  let tipTimer = 0
+  // Always on screen, so nobody is left wondering where their mouse went.
   const tip = (locked: boolean) => {
-    clearTimeout(tipTimer)
-    $('.tip').textContent = locked ? 'Press Esc to free the mouse' : 'Click to look around'
-    $('.tip').classList.remove('gone')
-    if (locked) tipTimer = window.setTimeout(() => $('.tip').classList.add('gone'), 3500)
+    $('.tip').innerHTML = locked ? '<kbd>Esc</kbd> to get your mouse back' : 'Click to look around'
   }
   async function open(at?: string) {
     if (opening) return
@@ -191,7 +187,7 @@ const titles = Object.fromEntries(info.map((i) => [i.id, i.title]))
   .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.1rem 2rem; margin: 3rem 0 0; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
   .keys dt { font-weight: 560; }
   .keys dd { margin: 0; color: var(--muted); font-size: .95rem; }
-  kbd { font: 400 .85rem/1 var(--mono); color: var(--text); border: 1px solid var(--rule); border-radius: 4px; padding: .15rem .4rem; margin-right: .2rem; }
+  kbd, .tip :global(kbd) { font: 400 .85rem/1 var(--mono); color: var(--text); border: 1px solid var(--rule); border-radius: 4px; padding: .15rem .4rem; margin-right: .2rem; }
   .load { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0 0; color: var(--muted); }
   .bar { width: 12rem; height: 3px; background: var(--rule); border-radius: 2px; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
@@ -233,11 +229,11 @@ const titles = Object.fromEntries(info.map((i) => [i.id, i.title]))
   .cross { display: none; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #17191a; pointer-events: none; transition: scale .12s; }
   .hall:global(.locked) .cross { display: block; }
   .hall:global(.aim) .cross { background: #e6ab42; scale: 1.35; }
-  .tip { position: absolute; top: 1rem; left: 50%; translate: -50% 0; margin: 0; padding: .5rem .85rem; background: var(--bg); border-radius: var(--radius); pointer-events: none; transition: opacity .4s; }
-  .tip:global(.gone) { opacity: 0; }
+  .tip { position: absolute; top: 1rem; left: 50%; translate: -50% 0; margin: 0; padding: .5rem .85rem; background: var(--bg); border-radius: var(--radius); pointer-events: none; white-space: nowrap; }
   .hall:global(.locked) #act::before { content: 'E'; font: 400 .85rem/1 var(--mono); border: 1px solid currentColor; border-radius: 4px; padding: .1rem .35rem; margin-right: .55rem; }
   .tw { display: none; }
   @media (any-hover: none) { .hw { display: none; } .tw { display: block; } }
+  .hall:global(.locked) .tip { display: block; }
   @media (max-width: 1020px) { .card { flex-direction: column; align-items: flex-start; } }
   @media (max-width: 1020px) { .tip { top: 4.5rem; } }
   @media (max-width: 720px) {
