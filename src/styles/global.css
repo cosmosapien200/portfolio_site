@@ -143,3 +143,5 @@ html:not(.js) .needs-js, html:not(.js) .demo canvas, html:not(.js) .demo:not([da
   *, *::before, *::after { transition: none !important; }
 }
 .hire ~ .bottom { margin-top: 0; border-top: 0; }
+/* The hall fills the window and never scrolls. */
+html:has(.hall) { scrollbar-gutter: auto; }
