@@ -463,9 +463,11 @@ const build: Build = (kit) => {
   const framesMap = new THREE.CanvasTexture(frames)
   framesMap.colorSpace = THREE.SRGBColorSpace
   framesMap.anisotropy = 8
-  const plain = () => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide })
-  const boxes = patches(12, 0.002, new THREE.MeshBasicMaterial({ map: framesMap, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }))
-  const cells = patches(520, 0.004, plain()), line = patches(800, 0.006, plain())
+  // Panels are pulled towards the viewer by an amount that grows with the viewing angle, so these must be pulled further.
+  const above = (k: number) => ({ toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 - k, polygonOffsetUnits: -k * 4 })
+  const plain = (k: number) => new THREE.MeshBasicMaterial({ vertexColors: true, ...above(k) })
+  const boxes = patches(12, 0.002, new THREE.MeshBasicMaterial({ map: framesMap, transparent: true, depthWrite: false, ...above(1) }))
+  const cells = patches(520, 0.004, plain(2)), line = patches(800, 0.006, plain(3))
   const tint = Object.fromEntries(Object.entries({ ...cell, amber: AMBER, back: '#2b2f2f' }).map(([k, v]) => [k, new THREE.Color(v)]))
   const scroll = () => {
     const x = (s: number) => R0 - (now - s) * SPEED, t0 = now - (R0 - L0) / SPEED, fit = (v: number) => Math.max(L0, Math.min(R0, v))
