@@ -1,0 +1,54 @@
+---
+// A schematic drawn at build time: 1px lines, right angles, small filled arrowheads.
+import { diagrams, type Edge, type Node } from '../data/diagrams'
+interface Props { id: string }
+const d = diagrams[Astro.props.id]
+
+const path = ({ pts }: Edge) => `M${pts.map((p) => p.join(' ')).join('L')}`
+const head = ({ pts }: Edge) => {
+  const [x, y] = pts.at(-1)!, [px, py] = pts.at(-2)!
+  const dx = Math.sign(x - px), dy = Math.sign(y - py)
+  return `M${x} ${y}L${x - dx * 9 - dy * 4} ${y - dy * 9 - dx * 4}L${x - dx * 9 + dy * 4} ${y - dy * 9 + dx * 4}Z`
+}
+const lines = ({ x, y, w, h, text }: Node) => {
+  const step = 18, top = y + h / 2 - ((text.length - 1) * step) / 2
+  return text.map((s, i) => ({ s, x: x + w / 2, y: top + i * step }))
+}
+---
+{d && (
+  <figure class="diagram">
+    {([['wide', d.wide], ['narrow', d.narrow]] as const).map(([kind, l]) => (
+      <svg class={kind} viewBox={`-1 -1 ${l.w + 2} ${l.h + 2}`} style={`max-width:${l.w + 2}px`} role="img" aria-label={d.label}>
+        {l.groups?.map((g) => <Fragment><rect class="group" x={g.x} y={g.y} width={g.w} height={g.h} rx="8" /><text class="group-title" x={g.x + 12} y={g.y + 21}>{g.title}</text></Fragment>)}
+        {l.edges?.map((q) => <Fragment><path class:list={['edge', { dashed: q.dashed }]} d={path(q)} />{q.arrow && <path class="head" d={head(q)} />}</Fragment>)}
+        {l.nodes?.map((b) => (
+          <Fragment>
+            <rect class="node" x={b.x} y={b.y} width={b.w} height={b.h} rx={b.w < 60 ? 0 : 6} />
+            {lines(b).map((t, i) => <text class={b.w < 60 ? 'note' : i ? 'sub' : 'name'} x={t.x} y={t.y} text-anchor="middle" dominant-baseline="central">{t.s}</text>)}
+          </Fragment>
+        ))}
+        {l.notes?.map((t) => <text class:list={['note', { strong: t.strong }]} x={t.x} y={t.y} text-anchor={t.anchor}>{t.text}</text>)}
+      </svg>
+    ))}
+    <figcaption>{d.caption}</figcaption>
+  </figure>
+)}
+<style>
+  .diagram { margin: 0; container-type: inline-size; }
+  svg { display: block; width: 100%; height: auto; margin-inline: auto; }
+  .wide { display: none; }
+  /* The wide drawing only where its text stays at 13px or more. */
+  @container (min-width: 940px) { .wide { display: block; } .narrow { display: none; } }
+  .node { fill: var(--plate); stroke: var(--muted); stroke-width: 1; }
+  .group { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 4; }
+  .edge { fill: none; stroke: var(--text); stroke-width: 1; }
+  .edge.dashed { stroke: var(--muted); stroke-dasharray: 3 4; }
+  .head { fill: var(--text); }
+  text { fill: var(--text); }
+  .name { font: 560 15.5px var(--display); }
+  .sub { font: 400 14px 'Inter Variable', system-ui, sans-serif; fill: var(--muted); }
+  .group-title { font: 560 15.5px var(--display); paint-order: stroke; stroke: var(--bg); stroke-width: 6px; }
+  .note { font: 400 14px var(--mono); fill: var(--muted); }
+  .note.strong { fill: var(--text); }
+  figcaption { margin: 1.5rem auto 0; color: var(--muted); font-size: .95rem; max-width: 65ch; text-align: center; text-wrap: balance; }
+</style>

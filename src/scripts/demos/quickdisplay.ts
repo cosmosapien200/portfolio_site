@@ -50,7 +50,7 @@ export default (root: HTMLElement) => {
     const line = (color: string, pts: [number, number][]) => {
       c.beginPath(); pts.forEach((q) => c.lineTo(...q)); c.strokeStyle = color; c.lineWidth = 2; c.lineJoin = 'round'; c.stroke()
     }
-    c.font = "600 13px 'Archivo Variable', sans-serif"
+    c.font = "600 13px 'Inter Variable', sans-serif"
     c.textBaseline = 'middle'; c.fillStyle = p.muted
     ;['CS', 'CLK', 'DATA'].forEach((n, i) => c.fillText(n, 0, y[i] - high / 2))
     const end = x0 + bit * 16
@@ -63,13 +63,13 @@ export default (root: HTMLElement) => {
       const b = (v >> (15 - i)) & 1, a = x0 + i * bit
       clk.push([a + bit * 0.4, y[1]], [a + bit * 0.4, y[1] - high], [a + bit * 0.8, y[1] - high], [a + bit * 0.8, y[1]])
       data.push([a, y[2] - b * high], [a + bit, y[2] - b * high])
-      c.font = "500 13px 'JetBrains Mono Variable', monospace"
+      c.font = "500 13px 'IBM Plex Mono', monospace"
       c.fillStyle = i < 8 ? p.blue : p.wire
       c.fillText(String(b), a + bit / 2, y[2] + 16)
     }
     line(p.muted, [...clk, [end, y[1]]])
     line(p.blue, data.slice(0, 17)); line(p.wire, data.slice(16))
-    c.font = "600 13px 'Archivo Variable', sans-serif"
+    c.font = "600 13px 'Inter Variable', sans-serif"
     c.fillStyle = p.blue; c.fillText('which row', x0 + bit * 4, h - 12)
     c.fillStyle = p.wire; c.fillText('which LEDs', x0 + bit * 12, h - 12)
     c.textAlign = 'left'

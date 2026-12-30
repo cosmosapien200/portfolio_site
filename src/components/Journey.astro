@@ -1,6 +1,4 @@
 ---
-import { Image } from 'astro:assets'
-import board from '../content/projects/pcgkolect/cover.jpg'
 const steps = [
   { title: 'A sensor feels it', text: 'A piezo disc on the chest turns vibration into a tiny voltage. I built the analog front end around an MCP6002 op-amp to make it usable.' },
   { title: 'The converter measures it', text: 'A PCM1803A samples the wave 48,000 times a second. My ESP32-S3 firmware collects the samples over I2S, with DMA doing the copying so the processor stays free. Here they are drawn much further apart.' },
@@ -12,23 +10,13 @@ const steps = [
 <section class="journey" aria-labelledby="journey-title">
   <div class="steps">
     <header>
-      <h2 id="journey-title">Follow one heartbeat through a device I built</h2>
-      <p>PCGKolect is a digital stethoscope for collecting heart-sound data. I work on every stage of it.</p>
+      <h2 id="journey-title">Follow one heartbeat through the device</h2>
+      <p>Tap your own pulse above and the drawing follows your rhythm.</p>
     </header>
     <ol>{steps.map((s) => <li><h3>{s.title}</h3><p>{s.text}</p></li>)}</ol>
   </div>
   <div class="stage needs-js" aria-hidden="true"><canvas></canvas></div>
 </section>
-<figure class="real">
-  <Image src={board} alt="PCGKolect prototype on a breadboard, its small screen reading READY" sizes="(max-width: 1400px) 100vw, 1248px" />
-  <figcaption>The real one, ready to record. The analog front end is at the top left. Below it, left to right: the RV1103, the converter and the ESP32-S3.</figcaption>
-</figure>
-<dl class="results">
-  <div><dt>per inference on the NPU, INT8</dt><dd>1.65 ms</dd></div>
-  <div><dt>F1 for finding the first heart sound</dt><dd>0.973</dd></div>
-  <div><dt>beats matched when 15 held-out recordings were replayed through the firmware</dt><dd>507 / 507</dd></div>
-</dl>
-<p class="after"><a href="/projects/pcgkolect">Read how PCGKolect works</a></p>
 
 <script>
   import { clamp, lerp, palette, reduced, smooth, surface } from '../scripts/lib'
@@ -78,7 +66,7 @@ const steps = [
       const cols = Math.floor(w / cw), rows = Math.ceil(n / cols)
       const x0 = (w - cols * cw) / 2 + 4, y0 = mid - (rows * rh) / 2 + rh / 2
       const q = upTo(1)
-      c.font = `${narrow ? 13 : 16}px 'JetBrains Mono Variable', monospace`
+      c.font = `${narrow ? 13 : 16}px 'IBM Plex Mono', monospace`
       c.textBaseline = 'middle'
       for (let i = 0; i < n; i++) {
         const t = ((i + 0.5) / n) * span, x = (i + 0.5) * (w / n), y = yAt(t)
@@ -115,7 +103,7 @@ const steps = [
         c.fillRect(i * cw, top, Math.max(cw - 1, 1), ch)
       }
       c.globalAlpha = labels
-      c.font = `600 ${narrow ? 13 : 15}px 'Archivo Variable', sans-serif`
+      c.font = `600 ${narrow ? 13 : 15}px 'Inter Variable', sans-serif`
       c.textBaseline = 'top'
       c.textAlign = 'center'
       const s2 = 0.12 + 0.33 * Math.sqrt(rr)
@@ -137,7 +125,7 @@ const steps = [
         c.beginPath(); c.roundRect(x + 5, mid - amp - 14, bw - 10, amp * 2 + 106, 6); c.stroke()
         c.setLineDash([])
         c.fillStyle = ok ? col.blue : col.muted
-        c.font = `700 ${narrow ? 14 : 18}px 'Archivo Variable', sans-serif`
+        c.font = `700 ${narrow ? 14 : 18}px 'Inter Variable', sans-serif`
         c.textBaseline = 'bottom'
         c.fillText(ok ? 'Usable' : 'Rejected', x + bw / 2, mid - amp - 22)
       }
@@ -180,16 +168,8 @@ const steps = [
   li p { margin: .75rem 0 0; }
   :global(.js) li { transition: color .3s; color: var(--muted); }
   :global(.js) li.on { color: var(--text); }
-  .stage { --bleed: max(var(--gutter), 50vw - 39rem); position: sticky; top: 0; height: 100vh; margin-right: calc(var(--bleed) * -1); }
+  .stage { --bleed: max(var(--gutter), 50vw - 42rem); position: sticky; top: 0; height: 100vh; margin-right: calc(var(--bleed) * -1); }
   canvas { display: block; width: 100%; height: 100%; }
-  .real { margin: 2rem 0 0; }
-  .real :global(img) { width: 100%; height: auto; border-radius: var(--radius); }
-  .real figcaption { color: var(--muted); margin-top: .75rem; max-width: 65ch; }
-  .results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem clamp(1.5rem, 4vw, 4rem); margin: 4rem 0 0; }
-  .results div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
-  .results dd { margin: 0; font-size: clamp(2.2rem, 5.2vw, 4.2rem); font-weight: 800; font-stretch: 112%; letter-spacing: -.04em; line-height: 1; white-space: nowrap; }
-  .results dt { color: var(--muted); margin-top: .7rem; max-width: 26ch; line-height: 1.45; }
-  .after { margin: 2rem 0 0; font-weight: 600; }
   html:not(.js) .journey { grid-template-columns: minmax(0, 1fr); }
   html:not(.js) li { min-height: 0; margin-top: 2rem; }
   @media (max-width: 860px) {
@@ -199,6 +179,5 @@ const steps = [
     header { order: 0; }
     ol { order: 2; }
     li { min-height: 58vh; }
-    .results { grid-template-columns: minmax(0, 1fr); }
-  }
+    }
 </style>

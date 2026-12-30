@@ -46,7 +46,7 @@ export default (root: HTMLElement) => {
       c.globalAlpha = v.ok ? 0.14 : 0.1
       c.fillRect(a + 2, 0, bw - 4, h)
       c.globalAlpha = 1
-      c.font = "600 14px 'Archivo Variable', sans-serif"
+      c.font = "600 14px 'Inter Variable', sans-serif"
       c.textAlign = 'center'
       c.fillText(v.ok ? 'Kept' : 'Rejected', a + bw / 2, 20)
     }

@@ -1,126 +1,210 @@
 ---
+import { Image } from 'astro:assets'
 import Base from '../layouts/Base.astro'
-import Pulse from '../components/Pulse.astro'
-import Journey from '../components/Journey.astro'
-import Demo from '../components/Demo.astro'
+import Plan from '../components/Plan.astro'
 import PostList from '../components/PostList.astro'
 import Hire from '../components/Hire.astro'
+import board from '../content/projects/pcgkolect/cover.jpg'
+import hallDay from '../assets/hall-day.jpg'
+import hallNight from '../assets/hall-night.jpg'
 import { getProjects, getPosts } from '../data/content'
-import { demos } from '../data/demos'
-import { site, experience, skills, education } from '../data/site'
-const projects = (await getProjects()).filter((p) => p.id in demos)
-const main = projects.filter((p) => p.data.featured !== undefined)
-const order = ['stegochat', 'celestial-catalogue', 'quickdisplay']
-const side = projects.filter((p) => p.data.featured === undefined).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+import { onPoster, place, stations } from '../data/hall'
+import { site, experience, education } from '../data/site'
+const projects = await getProjects()
+const shown = stations.map((s) => ({ ...s, project: projects.find((p) => p.id === s.id)! }))
+const titles = Object.fromEntries(shown.map((s) => [s.id, s.project.data.title]))
 const posts = (await getPosts()).slice(0, 3)
 const [job] = experience
+const pcg = projects.find((p) => p.id === 'pcgkolect')!.data
+const at = (s: (typeof stations)[number], y: number, dx: number, dz: number): [number, number, number] => { const [x, z] = place(s, dx, dz); return [x, y, z] }
+// Points on the hall picture that can be labelled without covering each other.
+const spots = ([['pcgkolect', 3.32, -3.3, 1.2], ['celestial-catalogue', 2.5, 7.7, 1.95]] as const).map(([id, y, dz, dx]) => {
+  const s = shown.find((q) => q.id === id)!
+  return { id, title: s.project.data.title, ...onPoster(...at(s, y, dx, dz)) }
+})
+// x and y mark the part on the photo, in percent.
+const parts = [
+  { name: 'Analog front end', text: 'An MCP6002 op-amp makes the sensor’s tiny voltage usable.', x: 34, y: 25, up: true },
+  { name: 'Converter', text: 'A PCM1803A measures it 48,000 times a second.', x: 54, y: 54, up: true },
+  { name: 'ESP32-S3', text: 'Moves the samples by DMA and runs the radios.', x: 79, y: 54, up: true },
+  { name: 'Display', text: 'Ready to record.', x: 22.5, y: 90, up: false },
+  { name: 'RV1103', text: 'Its NPU runs a small neural network on every 20 ms of sound.', x: 33, y: 57, up: false },
+]
 ---
 <Base>
   <section class="hero">
     <h1>{site.headline}</h1>
     <div class="intro">
-      <p class="lead">{site.intro} <strong>{site.availability}</strong></p>
+      <p class="lead">{site.intro} {site.availability}</p>
       <p class="actions">
-        <a class="button primary" href={site.resume}>Resume (PDF)</a>
-        <a class="button" href={`mailto:${site.email}`}>Email me</a>
+        <a class="button primary" href="/exhibition#enter">Walk the exhibition</a>
+        <a class="button" href="/projects">Browse projects</a>
       </p>
     </div>
   </section>
-  <Pulse />
-  <Journey />
+  <div class="picture">
+    <div class="frame">
+      <a href="/exhibition#enter" class="shot" tabindex="-1" aria-hidden="true">
+        <Image class="day" src={hallDay} alt="" widths={[800, 1400, 2200]} sizes="(max-width: 700px) 170vw, 100vw" loading="eager" fetchpriority="high" quality={82} />
+        <Image class="night" src={hallNight} alt="" widths={[800, 1400, 2200]} sizes="(max-width: 700px) 170vw, 100vw" loading="lazy" quality={82} />
+      </a>
+      {spots.map((s) => <a class:list={['spot', s.left > 75 && 'flip']} href={`/exhibition#${s.id}`} style={`left:${s.left.toFixed(2)}%;top:${s.top.toFixed(2)}%`}><span>{s.title}</span></a>)}
+    </div>
+  </div>
 
-  <section class="section">
+  <section class="section floor">
     <div class="opening">
-      <h2>Don’t take my word for it. Try the work.</h2>
-      <p class="lead">Each of these is a small working piece of a project. Touch everything.</p>
+      <h2>Seven projects on one floor</h2>
+      <p class="lead">Each one is an exhibit you can walk up to and operate, and a page that explains how it was built.</p>
     </div>
-    <div class="wired">
-      {main.map(({ id, data }) => (
-        <article class="project">
-          <div class="about">
-            <h3><a href={`/projects/${id}`}>{data.title}</a></h3>
-            <p class="tag">{data.tagline}</p>
-            <p>{data.summary}</p>
-            <p class="more">
-              <a href={`/projects/${id}`} aria-label={`Read how it works: ${data.title}`}>Read how it works</a>
-              {data.demo && <a href={data.demo}>See recorded runs</a>}
-            </p>
-          </div>
-          <Demo id={id} />
-        </article>
+    <div class="sheet"><Plan wide links dims titles={titles} /></div>
+    <ol class="index">
+      {shown.map((s) => (
+        <li data-row={s.id}>
+          <span class="letter" aria-hidden="true">{s.letter}</span>
+          <h3><a href={`/projects/${s.id}`}>{s.project.data.title}</a></h3>
+          <p>{s.project.data.tagline}</p>
+          <a class="walk" href={`/exhibition#${s.id}`} aria-label={`See ${s.project.data.title} in 3D`}>See it in 3D</a>
+        </li>
       ))}
-    </div>
+    </ol>
   </section>
 
-  <section class="section">
-    <div class="section-head"><h2>Built out of curiosity</h2><a href="/projects">All projects</a></div>
-    <div class="side">
-      {side.map(({ id, data }) => (
-        <article>
-          <Demo id={id} />
-          <h3><a href={`/projects/${id}`}>{data.title}</a></h3>
-          <p>{data.tagline}</p>
-        </article>
-      ))}
+  <section class="section bench">
+    <div class="opening">
+      <h2>On the bench now</h2>
+      <p class="lead"><a href="/projects/pcgkolect">{pcg.title}</a> is a digital stethoscope that judges each heartbeat while it records, so only usable sound reaches the dataset.</p>
     </div>
+    <figure>
+      <div class="photo">
+        <Image src={board} alt={pcg.coverAlt ?? ''} sizes="(max-width: 1400px) 100vw, 1344px" />
+        {parts.map((p) => (
+          <div class:list={['part', p.up ? 'up' : 'low', p.name === 'Display' && 'left']} style={`--x:${p.x}%;--y:${p.y}%`}>
+            <i></i><p><b>{p.name}</b> {p.text}</p>
+          </div>
+        ))}
+      </div>
+    </figure>
+    <dl class="results">{pcg.metrics.map((m) => <div><dt>{m.label}</dt><dd>{m.value}</dd></div>)}</dl>
   </section>
 
   <section class="section record">
-    <div>
-      <h2>I’ve done this on a product team, too</h2>
-      <p class="lead"><strong>{job.role}</strong><br />{job.org}, {job.period}</p>
-      <ul>{job.points.map((x) => <li>{x}</li>)}</ul>
-      <p>{education[0].title}<br /><span class="meta">{education[0].org}, {education[0].period}</span></p>
-      <p><a href="/about">More about me</a></p>
+    <h2>Beyond the workshop</h2>
+    <div class="rows">
+      <article>
+        <p class="label">{job.period}</p>
+        <div><h3>{job.role}, {job.org}</h3><p>{job.points[1]} {job.points[3]}</p></div>
+      </article>
+      <article>
+        <p class="label">Under publication</p>
+        <div><h3>BeatTag, heart sound biometrics</h3><p>Research that confirms who someone is from the sound of their heart. It cut the equal error rate from about 3.2% to 1.17%. <a href="/projects/beattag">Read about BeatTag</a></p></div>
+      </article>
+      <article>
+        <p class="label">{education[0].period}</p>
+        <div><h3>{education[0].title}</h3><p>{education[0].org}. <a href="/about">More about me</a></p></div>
+      </article>
     </div>
-    <dl>{skills.map((s) => <div><dt>{s.area}</dt><dd>{s.items}</dd></div>)}</dl>
   </section>
 
   {posts.length > 0 && (
     <section class="section">
-      <div class="section-head"><h2>From the blog</h2><a href="/blog">All posts</a></div>
+      <div class="section-head"><h2>Lab notes</h2><a href="/blog">All posts</a></div>
       <PostList posts={posts} level="h3" />
     </section>
   )}
   <Hire slot="after" />
 </Base>
+<script>
+  // Pointing at a row lights up its bay on the plan, and the other way round.
+  const rows = [...document.querySelectorAll<HTMLElement>('[data-row]')]
+  const light = (id: string | undefined, on: boolean) => {
+    document.querySelectorAll(`.sheet [data-station="${id}"], .sheet [data-mark="${id}"], [data-row="${id}"]`).forEach((el) => el.classList.toggle('on', on))
+  }
+  for (const r of rows) for (const [a, b] of [['pointerenter', 'pointerleave'], ['focusin', 'focusout']]) {
+    r.addEventListener(a, () => light(r.dataset.row, true))
+    r.addEventListener(b, () => light(r.dataset.row, false))
+  }
+  document.querySelectorAll<SVGAElement>('.sheet a[data-station]').forEach((a) => {
+    a.addEventListener('pointerenter', () => light(a.dataset.station, true))
+    a.addEventListener('pointerleave', () => light(a.dataset.station, false))
+  })
+</script>
 <style>
-  :global(main) { padding-top: clamp(1.25rem, 4vh, 3rem) !important; }
-  .hero h1 { font-size: clamp(2.35rem, 7.1vw, 6.4rem); line-height: .96; letter-spacing: -.045em; max-width: 13.5em; }
-  .intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem 3rem; margin-top: clamp(1.25rem, 3vh, 2.25rem); }
-  .intro > * { margin: 0; }
-  .intro .lead { max-width: 34em; }
-  .opening { max-width: 50rem; }
-  .opening h2 { font-size: clamp(2rem, 5vw, 3.75rem); line-height: 1.02; letter-spacing: -.035em; }
+  :global(main) { padding-top: clamp(1.5rem, 5vh, 3.5rem) !important; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1.5rem clamp(2rem, 6vw, 6rem); align-items: end; }
+  .hero h1 { font-size: clamp(2.4rem, 5.1vw, 4.7rem); }
+  .intro .lead { margin: 0; color: var(--muted); }
+  .hero .actions { margin-top: 1.5rem; }
 
-  /* The red wire: one run down the left edge, with a branch plugged into every demo. */
-  .wired { --run: clamp(1.4rem, 4vw, 3.5rem); position: relative; margin-top: clamp(2.5rem, 5vw, 4rem); padding-left: var(--run); }
-  .project { position: relative; display: grid; grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); gap: 1.5rem clamp(2rem, 5vw, 5rem); padding-bottom: clamp(4rem, 9vw, 7.5rem); }
-  .project:last-child { padding-bottom: 0; }
-  .project::before { content: ''; position: absolute; left: calc(var(--run) * -1); top: 0; bottom: 0; width: 4px; background: var(--wire); }
-  .project:first-child::before { border-radius: 4px 4px 0 0; }
-  .project:last-child::before { bottom: auto; height: 0; }
-  .project::after { content: ''; position: absolute; left: calc(var(--run) * -1); top: -1.4rem; width: calc(var(--run) - .5rem); height: 2.6rem; border: solid var(--wire); border-width: 0 0 4px 4px; border-bottom-left-radius: 1.2rem; }
-  .about h3 { font-size: clamp(1.7rem, 3vw, 2.3rem); margin: 0; letter-spacing: -.03em; }
-  .about h3 a, .side h3 a { color: inherit; text-decoration: none; }
-  .about h3 a:hover, .side h3 a:hover { color: var(--accent); }
-  .tag { font-weight: 600; margin: .6rem 0 0; line-height: 1.45; }
-  .more { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; }
-  .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(3rem, 6vw, 5rem) clamp(1.75rem, 4vw, 4rem); }
-  .side article:last-child { grid-column: 1 / -1; }
-  .side article { display: flex; flex-direction: column; }
-  .side h3 { font-size: 1.35rem; margin: 0; order: -2; }
-  .side article > p { order: -1; margin: .3rem 0 1rem; color: var(--muted); }
-  .side :global(.demo) { flex: 1; display: flex; flex-direction: column; }
-  .side :global(.demo-body) { flex: 1; }
-  .record { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2.5rem clamp(2rem, 6vw, 6rem); }
-  .record ul { padding-left: 1.1rem; margin: 1.25rem 0 1.75rem; }
-  .record li { margin-block: .5rem; }
-  .record dl { margin: 0; }
-  .record dl div { padding-block: 1rem; border-top: 1px solid var(--rule); }
-  .record dl div:first-child { border-top: 0; padding-top: .35rem; }
-  .record dt { font-weight: 700; }
-  .record dd { margin: .15rem 0 0; color: var(--muted); }
-  @media (max-width: 760px) { .side { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 860px) { .project, .record { grid-template-columns: minmax(0, 1fr); } }
+  /* Edge to edge. Only the middle shows on tall screens, so labels are kept for wide ones. */
+  .picture { width: 100vw; margin: clamp(1.75rem, 4vh, 3rem) calc(50% - 50vw) 0; overflow: hidden; }
+  .frame { position: relative; aspect-ratio: 2.2; min-height: 26rem; left: 50%; translate: -50% 0; width: max(100%, 57.2rem); }
+  .shot, .shot :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .night { display: none !important; }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme='light'])) .night { display: block !important; } :global(:root:not([data-theme='light'])) .day { display: none !important; } }
+  :global(:root[data-theme='dark']) .night { display: block !important; }
+  :global(:root[data-theme='dark']) .day { display: none !important; }
+  .spot { position: absolute; width: 1px; height: 3.2rem; margin-top: -3.2rem; background: var(--text); color: var(--text); text-decoration: none; }
+  .spot::after { content: ''; position: absolute; left: -3px; bottom: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--brass); }
+  .spot span { position: absolute; bottom: 100%; left: 0; translate: -1px 0; white-space: nowrap; background: var(--bg); padding: .4rem .75rem; border-radius: var(--radius) var(--radius) var(--radius) 0; font-size: .92rem; font-weight: 500; }
+  .flip span { left: auto; right: 0; translate: 1px 0; border-radius: var(--radius) var(--radius) 0 var(--radius); }
+  .spot:hover span { background: var(--text); color: var(--bg); }
+
+  .opening { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem clamp(2rem, 6vw, 6rem); align-items: end; }
+  .opening .lead { margin: 0; }
+  .sheet { margin-top: clamp(2rem, 4vw, 3.5rem); }
+  .index { list-style: none; margin: clamp(1.5rem, 3vw, 2.5rem) 0 0; padding: 0; }
+  .index li { position: relative; display: grid; grid-template-columns: 2.5rem minmax(0, 15rem) minmax(0, 1fr) auto; align-items: baseline; gap: .1rem 1.25rem; padding: .95rem 0; border-top: 1px solid var(--rule); }
+  .index li:last-child { border-bottom: 1px solid var(--rule); }
+  .letter { font: 520 1.25rem/1 var(--display); color: var(--muted); }
+  .index h3 { font-size: 1.25rem; margin: 0; }
+  .index h3 a { color: inherit; text-decoration: none; }
+  .index h3 a::after { content: ''; position: absolute; inset: 0; }
+  .index h3 a:focus-visible { outline: none; }
+  .index li:has(h3 a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .index p { margin: 0; color: var(--muted); }
+  .walk { position: relative; z-index: 1; padding-block: .3rem; }
+  .index li:hover .letter, .index li.on .letter { color: var(--text); }
+  .index li.on, .index li:hover { background: linear-gradient(90deg, transparent, var(--plate) 12%, var(--plate) 88%, transparent); }
+
+  figure { margin: 0; }
+  .photo { position: relative; margin: 9rem 0; }
+  .photo :global(img) { width: 100%; border-radius: var(--radius); }
+  .part { position: absolute; left: var(--x); width: 1px; }
+  .part::before { content: ''; position: absolute; inset: 0; background: linear-gradient(var(--from), var(--text) 5.2rem, #fff 5.2rem); }
+  .part.up { top: -5.2rem; height: calc(var(--y) + 5.2rem); --from: 180deg; }
+  .part.low { top: var(--y); bottom: -5.2rem; --from: 0deg; }
+  .part i { position: absolute; left: -5px; width: 11px; height: 11px; border-radius: 50%; background: var(--brass); border: 2px solid #17191a; }
+  .up i { bottom: -5px; } .low i { top: -5px; }
+  .part p { position: absolute; left: .75rem; width: clamp(9rem, 17vw, 15rem); margin: 0; font-size: .92rem; line-height: 1.45; color: var(--muted); }
+  .up p { top: 0; translate: 0 -1.6rem; } .low p { bottom: 0; translate: 0 2.1rem; }
+  .left p { left: auto; right: .75rem; text-align: right; }
+  .part b { display: block; font: 560 1.05rem/1.4 var(--display); color: var(--text); }
+  .results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem clamp(1.5rem, 4vw, 4rem); margin: 0; }
+  .results div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+  .results dd { margin: 0; font: 480 clamp(2.4rem, 5.4vw, 4.4rem)/1 var(--display); letter-spacing: -.045em; }
+  .results dt { color: var(--muted); margin-top: .75rem; max-width: 26ch; line-height: 1.45; }
+
+  .record { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1.5rem clamp(2rem, 6vw, 6rem); }
+  .rows article { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: .25rem 2rem; padding: 1.4rem 0; border-top: 1px solid var(--rule); }
+  .rows article:first-child { border-top: 0; padding-top: .4rem; }
+  .rows h3 { font-size: 1.2rem; margin: 0; }
+  .rows p { margin: .4rem 0 0; }
+  .rows .label { margin-top: .15rem; }
+
+  @media (max-width: 900px) {
+    .hero, .opening, .record { grid-template-columns: minmax(0, 1fr); }
+    .index li { grid-template-columns: 2rem minmax(0, 1fr) auto; }
+    .index p { grid-column: 2 / -1; }
+    .walk { grid-column: 3; grid-row: 1; }
+  }
+  @media (max-width: 760px) {
+    .spot { display: none; }
+    .photo { margin: 2rem 0 3rem; }
+    .part { position: static; width: auto; display: grid; padding: .8rem 0; border-bottom: 1px solid var(--rule); }
+    .part::before, .part i { display: none; }
+    .part p, .left p { position: static; width: auto; translate: none; text-align: left; font-size: 1rem; }
+    .results { grid-template-columns: minmax(0, 1fr); }
+    .rows article { grid-template-columns: minmax(0, 1fr); }
+  }
 </style>

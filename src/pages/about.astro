@@ -8,7 +8,6 @@ import { site, bio, experience, skills, education, community } from '../data/sit
     <h1>About</h1>
     <div>
       {bio.map((p) => <p class="lead">{p}</p>)}
-      <p class="lead"><strong>{site.availability}</strong></p>
       <p class="actions">
         <a class="button primary" href={site.resume}>Resume (PDF)</a>
         <a class="button" href={`mailto:${site.email}`}>Email me</a>

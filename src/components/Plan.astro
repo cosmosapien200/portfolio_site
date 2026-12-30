@@ -1,0 +1,69 @@
+---
+// The floor plan, drawn from the same measurements as the 3D hall.
+import { NORTH, SOUTH, X, domeCorners, furniture, line, partitions, rooflights, seats, stations, viewpoint } from '../data/hall'
+interface Props { wide?: boolean; titles: Record<string, string>; links?: boolean; dims?: boolean }
+const { wide = false, titles, links = false, dims = false } = Astro.props
+// Portrait has north at the top. Wide turns it so you enter from the left.
+const p = (x: number, z: number): [number, number] => (wide ? [SOUTH + 0.8 - z, x + X + 0.8] : [x + X + 0.8, z + 34.4])
+const at = (x: number, z: number) => p(x, z).map((n) => +n.toFixed(2)).join(' ')
+const rect = (a: number, b: number, c: number, d: number) => `M${at(a, b)}L${at(c, b)}L${at(c, d)}L${at(a, d)}Z`
+const w = 2 * X + 1.6, l = SOUTH + 0.8 + 34.4
+const [W, Hh] = wide ? [l, w] : [w, l]
+const T = 0.3
+const outer = `M${at(-1.1, SOUTH)}L${at(-X, SOUTH)}L${at(-X, NORTH)}L${at(-2, NORTH)}L${domeCorners.map((c) => at(...c)).join('L')}L${at(2, NORTH)}L${at(X, NORTH)}L${at(X, SOUTH)}L${at(3.3, SOUTH)}`
+---
+<svg class:list={['plan', { wide }]} viewBox={dims ? `-1.6 -1.6 ${W + 2.6} ${Hh + 3}` : `0 0 ${W} ${Hh}`} role={links ? 'group' : 'img'} aria-label="Floor plan of the exhibition" >
+  <g class="roof">{rooflights.map((r) => <path d={rect(r.x0, r.z0, r.x1, r.z1)} />)}</g>
+  {stations.map((s) => (
+    <Fragment>
+      {links
+        ? <a href={`/projects/${s.id}`} data-station={s.id} aria-label={titles[s.id]} tabindex="-1"><path class="bay" d={s.look === 'north' ? `M${domeCorners.map((c) => at(...c)).join('L')}Z` : rect(...s.bay)} /></a>
+        : <path class="bay" data-station={s.id} d={s.look === 'north' ? `M${domeCorners.map((c) => at(...c)).join('L')}Z` : rect(...s.bay)} />}
+    </Fragment>
+  ))}
+  <g class="route">{line.map((q) => <path d={`M${q.map((c) => at(...c)).join('L')}`} />)}</g>
+  <path class="wall" d={outer} stroke-width={T * 2} />
+  <g class="solid">{partitions.map((b) => <path d={rect(b.min[0], b.min[2], b.max[0], b.max[2])} />)}</g>
+  <g class="thing">
+    {[...furniture.filter((b) => b.max[1] > 0.4 && b.max[0] - b.min[0] > 0.4), seats[0]].map((b) => <path d={rect(b.min[0], b.min[2], b.max[0], b.max[2])} />)}
+    {(() => { const s = stations.find((q) => q.id === 'scanforge')!; const [cx, cy] = p(...s.at); return <circle cx={cx} cy={cy} r="0.55" /> })()}
+    {(() => { const s = stations.find((q) => q.id === 'celestial-catalogue')!; const [cx, cy] = p(...s.at); return [2, 4, 6].map((r) => <circle class="sky" cx={cx} cy={cy} r={r} />) })()}
+  </g>
+  {stations.map((s) => {
+    const [vx, vz] = viewpoint(s)
+    const [x, y] = s.look === 'north' ? p(...s.at) : p((vx + s.at[0]) / 2 + (s.look === 'west' ? 0.9 : -0.9), vz + 2.3)
+    return <g class="mark" data-mark={s.id}><circle cx={x} cy={y} r="1.15" /><text x={x} y={y}>{s.letter}</text></g>
+  })}
+  {dims && (() => {
+    const [ax, ay] = p(-X, SOUTH), [bx] = p(-X, NORTH)
+    return (
+      <g class="dims">
+        <path d={`M${ax} ${ay - 1.2}H${bx}M${ax} ${ay - 1.6}v.8M${bx} ${ay - 1.6}v.8`} />
+        <path d={`M${ax - 1.5} ${ay}V${ay + 2 * X}M${ax - 1.9} ${ay}h.8M${ax - 1.9} ${ay + 2 * X}h.8`} />
+        <text x={(ax + bx) / 2} y={ay - 1.15}>32 m</text>
+        <text transform={`translate(${ax - 1.45} ${ay + X}) rotate(-90)`}>24 m</text>
+      </g>
+    )
+  })()}
+  <path class="you" d="M0 -.95L.68 .7L0 .32L-.68 .7Z" />
+</svg>
+<style>
+  .plan { display: block; width: 100%; height: auto; }
+  .bay { fill: transparent; transition: fill .2s; }
+  .roof path { fill: none; stroke: var(--rule); stroke-width: .06; stroke-dasharray: .35 .3; }
+  .wall { fill: none; stroke: var(--text); stroke-linejoin: miter; }
+  .solid { fill: var(--text); }
+  .thing path, .thing circle { fill: var(--bg); stroke: var(--muted); stroke-width: .07; }
+  .thing .sky { fill: none; stroke-dasharray: .1 .3; }
+  .route path { fill: none; stroke: var(--brass); stroke-width: .16; }
+  .mark { pointer-events: none; }
+  .mark circle { fill: var(--bg); stroke: var(--text); stroke-width: .08; transition: fill .2s; }
+  .mark text { font: 560 1.35px var(--display); fill: var(--text); text-anchor: middle; dominant-baseline: central; }
+  a { outline: none; }
+  .plan :global([data-station].on) .bay, .bay:global([data-station].on), a:hover .bay { fill: color-mix(in srgb, var(--brass) 20%, transparent); }
+  .mark:global(.on) circle { fill: var(--brass); }
+  .mark:global(.on) text { fill: #17191a; }
+  .dims path { stroke: var(--muted); stroke-width: .05; }
+  .dims text { font: .85px var(--mono); fill: var(--muted); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: .7; dominant-baseline: central; }
+  .you { display: none; fill: var(--wire); stroke: var(--bg); stroke-width: .16; }
+</style>

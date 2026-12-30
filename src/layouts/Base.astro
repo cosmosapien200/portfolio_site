@@ -1,14 +1,15 @@
 ---
-import '@fontsource-variable/archivo/standard.css'
-import '@fontsource-variable/jetbrains-mono/wght.css'
+import '@fontsource-variable/space-grotesk/wght.css'
+import '@fontsource-variable/inter/wght.css'
+import '@fontsource/ibm-plex-mono/latin-400.css'
 import '../styles/global.css'
 import { site } from '../data/site'
-interface Props { title?: string; description?: string; image?: string; type?: string }
-const { title, description = site.description, image = '/og.png', type = 'website' } = Astro.props
+interface Props { title?: string; description?: string; image?: string; type?: string; bare?: boolean }
+const { title, description = site.description, image = '/og.png', type = 'website', bare = false } = Astro.props
 const fullTitle = title ? `${title} | ${site.name}` : site.title
 const path = Astro.url.pathname.replace(/\.html$/, '').replace(/(.)\/$/, '$1')
 const canonical = new URL(path, Astro.site)
-const nav = [['/projects', 'Projects'], ['/blog', 'Blog'], ['/about', 'About']]
+const nav = [['/exhibition', 'Exhibition'], ['/projects', 'Projects'], ['/blog', 'Blog'], ['/about', 'About']]
 ---
 <!doctype html>
 <html lang="en">
@@ -27,8 +28,8 @@ const nav = [['/projects', 'Projects'], ['/blog', 'Blog'], ['/about', 'About']]
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={new URL(image, Astro.site)} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e6eaee" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141519" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9f9f9" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121212" />
     <script is:inline>
       // Runs before paint so a saved theme never flashes.
       try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t } catch {}
@@ -37,6 +38,7 @@ const nav = [['/projects', 'Projects'], ['/blog', 'Blog'], ['/about', 'About']]
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+    {bare ? <slot /> : <>
     <header class="wrap top">
       <a class="name" href="/">{site.name}</a>
       <nav aria-label="Main">
@@ -60,8 +62,9 @@ const nav = [['/projects', 'Projects'], ['/blog', 'Blog'], ['/about', 'About']]
         <a href="/rss.xml">RSS</a>
       </p>
     </footer>
+    </>}
     <script>
-      document.getElementById('theme')!.addEventListener('click', () => {
+      document.getElementById('theme')?.addEventListener('click', () => {
         const root = document.documentElement
         const dark = (root.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark'
         root.dataset.theme = dark ? 'light' : 'dark'

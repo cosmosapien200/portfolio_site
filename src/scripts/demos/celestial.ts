@@ -31,7 +31,7 @@ export default (root: HTMLElement) => {
       c.beginPath(); c.arc(x, y, Math.max(0.6, 3.1 - s[2] * 0.52), 0, 7); c.fill()
     }
     c.globalAlpha = 1
-    c.font = "500 13px 'Archivo Variable', sans-serif"
+    c.font = "500 13px 'Inter Variable', sans-serif"
     const placed: [number, number][] = []
     const names = up.filter((u) => u.s[4]).slice(0, 14)
     const mine = up.find((u) => u.s === picked)
@@ -45,7 +45,7 @@ export default (root: HTMLElement) => {
     }
     c.textAlign = 'center'
     c.fillStyle = getComputedStyle(root).color
-    c.font = "700 13px 'Archivo Variable', sans-serif"
+    c.font = "700 13px 'Inter Variable', sans-serif"
     c.fillText('N', cx, 10); c.fillText('S', cx, h - 1); c.fillText('E', 6, cy + 4); c.fillText('W', w - 7, cy + 4)
   })
   const refresh = () => {

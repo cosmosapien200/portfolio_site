@@ -7,6 +7,7 @@ bun install
 bun run dev       # http://localhost:4321
 bun run build     # type check, then build to dist/
 bun run preview   # serve the build
+bun run bake      # light the exhibition (a few minutes)
 ```
 
 ## Add a project
@@ -51,6 +52,29 @@ Without a cover, the site draws one from the project's name: each row is a lette
 
 **Demos:** a project gets an interactive demo when it has an entry in `src/data/demos.ts`, markup in `src/components/demos/`, a script in `src/scripts/demos/`, and a line for each in `src/components/Demo.astro`. The script loads only when the visitor scrolls near it.
 
+## The exhibition
+
+`/exhibition` is a three.js hall. Each project with a station in the hall has an exhibit there. Every project also gets its page and its entry in the list at `/projects`, with or without a station.
+
+`src/data/hall.ts` is the single source for the floor plan, the 3D room, collisions and lighting. After changing it, run `bun run bake` again.
+
+To add an exhibit:
+
+1. Add a station to `stations` in `src/data/hall.ts`, using the project's folder name as `id`.
+2. Write `src/exhibition/exhibits/<id>.ts`. It default-exports a `Build` that returns an `Exhibit` (see `src/exhibition/kit.ts`).
+3. Add a line for it to `builders` in `src/exhibition/engine.ts`.
+4. Run `bun run bake`. It takes a few minutes and rewrites `src/exhibition/light-day.webp` and `src/exhibition/light-night.webp`.
+
+The two pictures on the homepage, `src/assets/hall-day.jpg` and `src/assets/hall-night.jpg`, are screenshots taken from the `poster` position in `hall.ts`. Retake them if the hall changes.
+
+Links into the hall:
+
+- `/exhibition#<id>` starts at that exhibit.
+- `/exhibition#enter` goes straight in past the opening screen.
+- `?night` or `?day` on the URL forces the lighting. Without either, it follows the system setting.
+
+**Diagrams:** the "How it fits together" drawings are data in `src/data/diagrams.ts`. A project without one simply leaves the section out.
+
 ## Write a post
 
 Create `src/content/blog/<slug>.md`:
@@ -71,6 +95,7 @@ A missing required field, a misspelled project field or a broken image path fail
 | What | Where |
 |---|---|
 | Name, intro, links, experience, skills, education | `src/data/site.ts` |
+| Exhibition floor plan, 3D room, lighting | `src/data/hall.ts` |
 | Colours, type, spacing | `src/styles/global.css` |
 | Resume | `public/resume.pdf` |
 | Redirects from old URLs | `vercel.json` |

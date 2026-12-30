@@ -1,0 +1,231 @@
+---
+import Base from '../layouts/Base.astro'
+import Plan from '../components/Plan.astro'
+import { getProjects, statuses } from '../data/content'
+import { stations } from '../data/hall'
+import { site } from '../data/site'
+const projects = await getProjects()
+const info = stations.map((s) => {
+  const { data } = projects.find((p) => p.id === s.id)!
+  const facts = data.metrics.length
+    ? data.metrics.slice(0, 2).map((m) => `${m.value} ${m.label}`)
+    : [data.stack.slice(0, 5).join(', '), [data.date?.getUTCFullYear(), data.status && statuses[data.status]].filter(Boolean).join(', ')]
+  return { id: s.id, letter: s.letter, title: data.title, tagline: data.tagline, facts: facts.filter(Boolean) }
+})
+const titles = Object.fromEntries(info.map((i) => [i.id, i.title]))
+---
+<Base title="Exhibition" description="Walk through a 3D exhibition of seven engineering projects by Lokeshwaran P, or read the same projects as a list." bare>
+  <main id="main" class="hall" data-info={JSON.stringify(info)}>
+    <div class="view" aria-label="3D exhibition. Use the arrow keys to walk, or the Previous and Next buttons to move between exhibits." role="application"></div>
+
+    <section class="gate" aria-labelledby="gate-title">
+      <p class="home"><a href="/">{site.name}</a></p>
+      <div class="gate-in">
+        <h1 id="gate-title">The exhibition</h1>
+        <p class="lead">Seven projects in one hall, each with something to try. Walk around, or let the buttons take you from one to the next.</p>
+        <p class="actions">
+          <button type="button" class="button primary" id="enter">Enter</button>
+          <a class="button" href="/projects">Read as a list</a>
+        </p>
+        <p class="load" role="status" hidden><span class="bar"><i></i></span><span class="msg">Hanging the exhibits</span></p>
+        <dl class="keys">
+          <div><dt>Go somewhere</dt><dd>Click or tap the floor, or an exhibit</dd></div>
+          <div><dt>Look around</dt><dd>Drag</dd></div>
+          <div class="hw"><dt>Walk</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys</dd></div>
+          <div class="hw"><dt>Try an exhibit</dt><dd><kbd>E</kbd></dd></div>
+          <div class="hw"><dt>Jump to one</dt><dd><kbd>1</kbd> to <kbd>7</kbd></dd></div>
+          <div class="hw"><dt>Controller</dt><dd>Sticks to move and look, A to try, bumpers for next</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="ui" hidden>
+      <header>
+        <a class="home" href="/">{site.name}</a>
+        <div class="tools">
+          <button type="button" id="lights" aria-pressed="false">Lights off</button>
+          <button type="button" id="sound" aria-pressed="false">Sound on</button>
+          <button type="button" id="pause" aria-pressed="false">Pause</button>
+          <button type="button" id="mouse" class="hw">Mouse look</button>
+          <button type="button" id="help">Controls</button>
+          <a href="/projects">List</a>
+        </div>
+      </header>
+      <details class="map" open>
+        <summary>Map</summary>
+        <Plan titles={titles} />
+        <ul>{info.map((i) => <li><button type="button" data-go={i.id}><b>{i.letter}</b> {i.title}</button></li>)}</ul>
+      </details>
+      <div class="dock">
+        <button type="button" class="step" id="prev" aria-label="Previous exhibit"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" /></svg></button>
+        <div class="card">
+          <p class="where" role="status"></p>
+          <p class="do"><button type="button" class="button primary" id="act"></button><a class="button" id="read" href="/projects">Read about it</a></p>
+        </div>
+        <button type="button" class="step" id="next" aria-label="Next exhibit"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6" /></svg></button>
+      </div>
+    </div>
+    <noscript><p class="nojs">The exhibition needs JavaScript. <a href="/projects">Read the same projects as a list.</a></p></noscript>
+  </main>
+</Base>
+<script>
+  import type { Hall } from '../exhibition/engine'
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
+  const hallEl = $('.hall'), gate = $('.gate'), ui = $('.ui'), enter = $<HTMLButtonElement>('#enter'), load = $('.load')
+  const info = JSON.parse(hallEl.dataset.info!) as { id: string; letter: string; title: string; tagline: string; facts: string[] }[]
+  const calm = matchMedia('(prefers-reduced-motion: reduce)')
+  const q = new URLSearchParams(location.search)
+  let hall: Hall | undefined, opening = false, near: string | null = null, sound = false
+
+  const you = $('.map .you') as unknown as SVGPathElement
+  const paint = () => {
+    if (!hall) return
+    const i = info.find((x) => x.id === near), ex = hall.current()
+    const text = i ? `${i.title}. ${i.tagline}.` : 'Pick an exhibit on the map, or click where you want to go.'
+    const where = $('.where')
+    if (where.dataset.id !== (near ?? '')) {
+      where.dataset.id = near ?? ''
+      where.replaceChildren()
+      if (i) { const b = document.createElement('b'); b.textContent = i.title; where.append(b, i.tagline) } else where.textContent = text
+    }
+    $('.do').hidden = !i
+    const label = ex?.action?.label()
+    $('#act').hidden = !label
+    $('#act').textContent = label ?? ''
+    if (i) $<HTMLAnchorElement>('#read').href = `/projects/${i.id}`
+    $('#lights').textContent = hall.dark ? 'Lights on' : 'Lights off'
+    $('#pause').textContent = hall.paused ? 'Play' : 'Pause'
+    $('#pause').setAttribute('aria-label', hall.paused ? 'Play the exhibits' : 'Pause the exhibits')
+    document.querySelectorAll('.map [data-mark], .map [data-station], .map [data-go]').forEach((el) => {
+      const d = (el as HTMLElement).dataset
+      el.classList.toggle('on', near !== null && (d.mark ?? d.station ?? d.go) === near)
+    })
+    hallEl.classList.toggle('dark', hall.dark)
+  }
+  const isDark = () => (document.documentElement.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark'
+
+  async function open(at?: string) {
+    if (opening) return
+    opening = true
+    enter.disabled = true
+    load.hidden = false
+    const bar = $('.load i')
+    try {
+      const { openHall } = await import('../exhibition/engine')
+      hall = await openHall($('.view'), info, {
+        progress: (d, t) => (bar.style.width = `${(d / t) * 100}%`),
+        near: (id) => { near = id; if (id) history.replaceState(null, '', `#${id}`); paint() },
+        changed: paint,
+        moved: (x, z, yaw) => you.setAttribute('transform', `translate(${(x + 12.8).toFixed(2)} ${(z + 34.4).toFixed(2)}) rotate(${((-yaw * 180) / Math.PI).toFixed(1)}) scale(1.5)`),
+        hover: () => {},
+      }, { dark: q.has('night') || (!q.has('day') && isDark()), still: calm.matches, only: q.get('only') ?? undefined, at })
+      calm.addEventListener('change', () => hall!.setStill(calm.matches))
+      gate.hidden = true
+      ui.hidden = q.has('bare')
+      if (innerWidth < 720) $<HTMLDetailsElement>('.map').open = false
+      paint()
+      makeRoom()
+      if (!q.has('hold')) { hall.run(true); hall.canvas.focus({ preventScroll: true }) }
+      if (import.meta.env.DEV) Object.assign(window, { hall })
+    } catch (e) {
+      console.error(e)
+      $('.msg').textContent = 'This browser could not start the 3D view. Every project is also in the list.'
+      $('.bar').hidden = true
+    }
+  }
+  enter.addEventListener('click', () => open())
+  $('#act').addEventListener('click', () => hall!.act())
+  $('#prev').addEventListener('click', () => hall!.next(-1))
+  $('#next').addEventListener('click', () => hall!.next(1))
+  $('#lights').addEventListener('click', () => hall!.setDark(!hall!.dark))
+  $('#pause').addEventListener('click', () => hall!.setPaused(!hall!.paused))
+  $('#sound').addEventListener('click', () => { sound = !sound; hall!.setSound(sound); $('#sound').textContent = sound ? 'Sound off' : 'Sound on' })
+  $('#mouse').addEventListener('click', () => hall!.canvas.requestPointerLock())
+  $('#help').addEventListener('click', () => { gate.hidden = false; ui.hidden = true; hall!.run(false); enter.disabled = false; enter.textContent = 'Back to the hall'; load.hidden = true; enter.focus() })
+  enter.addEventListener('click', () => { if (!hall) return; gate.hidden = true; ui.hidden = false; hall.run(true); hall.canvas.focus() })
+  document.querySelectorAll<HTMLElement>('[data-go], .map [data-station]').forEach((b) => b.addEventListener('click', () => {
+    hall!.goTo((b.dataset.go ?? b.dataset.station)!)
+    if (innerWidth < 720) $<HTMLDetailsElement>('.map').open = false
+  }))
+  const mapEl = $<HTMLDetailsElement>('.map')
+  const makeRoom = () => hall?.setInset(mapEl.open && innerWidth >= 720 && !ui.hidden ? mapEl.offsetWidth + 16 : 0)
+  mapEl.addEventListener('toggle', makeRoom)
+  addEventListener('resize', makeRoom)
+  addEventListener('keydown', (e) => { if (e.key === 'Tab') hallEl.classList.add('kb') })
+  addEventListener('pointerdown', () => hallEl.classList.remove('kb'))
+  addEventListener('keydown', (e) => {
+    if (!hall || ui.hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.code === 'KeyM') { const d = $<HTMLDetailsElement>('.map'); d.open = !d.open }
+    if (e.code === 'KeyL') hall.setDark(!hall.dark)
+    if (e.code === 'KeyP') hall.setPaused(!hall.paused)
+  })
+  // /exhibition#enter goes straight in; /exhibition#scanforge starts at that exhibit.
+  const hash = location.hash.slice(1)
+  if (hash === 'enter') open()
+  else if (info.some((i) => i.id === hash)) open(hash)
+</script>
+<style>
+  main.hall { position: fixed; inset: 0; padding: 0; min-height: 0; background: var(--bg); overflow: hidden; }
+  .view, .view :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+  .hall:global(.kb) .view:has(:global(canvas:focus))::after { content: ''; position: absolute; inset: 4px; border: 2px solid var(--brass); border-radius: var(--radius); pointer-events: none; }
+  [hidden] { display: none !important; }
+
+  .gate { position: absolute; inset: 0; overflow-y: auto; background: var(--bg); padding: 1.5rem var(--gutter) 2.5rem; display: flex; flex-direction: column; }
+  .home, .home a { margin: 0; color: inherit; font: 560 1.1rem/1.4 var(--display); letter-spacing: -.015em; text-decoration: none; }
+  .gate-in { margin: auto 0; max-width: 46rem; padding-top: 2rem; }
+  .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.1rem 2rem; margin: 3rem 0 0; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
+  .keys dt { font-weight: 560; }
+  .keys dd { margin: 0; color: var(--muted); font-size: .95rem; }
+  kbd { font: 400 .85rem/1 var(--mono); color: var(--text); border: 1px solid var(--rule); border-radius: 4px; padding: .15rem .4rem; margin-right: .2rem; }
+  .load { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0 0; color: var(--muted); }
+  .bar { width: 12rem; height: 3px; background: var(--rule); border-radius: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .3s; }
+
+  /* The controls follow the light in the room, not the page theme. */
+  .ui { color-scheme: light; color: var(--text); position: absolute; inset: 0; pointer-events: none; font-size: .95rem; }
+  .hall:global(.dark) .ui { color-scheme: dark; }
+  .ui > * { pointer-events: auto; }
+  .ui header { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 1rem; pointer-events: none; }
+  .ui header > * { pointer-events: auto; background: var(--bg); border-radius: var(--radius); }
+  .ui .home { padding: .5rem .85rem; }
+  .tools { display: flex; flex-wrap: wrap; justify-content: flex-end; padding: 0 .35rem; }
+  .tools button, .tools a { font: inherit; color: var(--text); background: none; border: 0; padding: .6rem .6rem; cursor: pointer; text-decoration: none; border-radius: 5px; }
+  .tools button:hover, .tools a:hover { background: var(--plate); }
+
+  .map { position: absolute; left: 1rem; bottom: 1rem; width: 9.5rem; background: var(--bg); border-radius: var(--radius); padding: .5rem .85rem; }
+  .map summary { cursor: pointer; font-weight: 500; }
+  .map[open] summary { margin-bottom: .5rem; }
+  .map[open] :global(.you) { display: block; }
+  .map :global(.plan) { max-height: 38vh; }
+  .map :global(.mark circle) { r: 1.7; }
+  .map :global(.mark text) { font-size: 2.1px; }
+  .map :global(.bay) { cursor: pointer; pointer-events: all; }
+  .map ul { list-style: none; margin: .5rem 0 0; padding: 0; }
+  .map li button { font: inherit; font-size: .85rem; line-height: 1.3; width: 100%; text-align: left; background: none; border: 0; padding: .22rem 0; color: var(--muted); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .map li button:hover, .map li button:global(.on) { color: var(--text); }
+  .map li b { font: 560 .85rem var(--display); display: inline-block; width: 1.1em; color: var(--text); }
+
+  .dock { position: absolute; bottom: 1rem; left: 50%; translate: -50% 0; display: flex; align-items: stretch; background: var(--bg); border-radius: calc(var(--radius) + 2px); max-width: calc(100% - 25rem); }
+  .step { flex: none; width: 3rem; background: none; border: 0; color: var(--text); cursor: pointer; border-radius: var(--radius); }
+  .step:hover { background: var(--plate); }
+  .step svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .card { display: flex; align-items: center; gap: .75rem 2rem; padding: .75rem .5rem; min-height: 4.6rem; }
+  .where { margin: 0; line-height: 1.4; color: var(--muted); max-width: 19rem; min-width: 11rem; }
+  .where :global(b) { display: block; font: 560 1.1rem/1.3 var(--display); color: var(--text); }
+  .do { display: flex; gap: .5rem; margin: 0; }
+  .do .button { padding: .55rem .95rem; white-space: nowrap; }
+  .nojs { position: absolute; inset: auto 1rem 1rem; }
+  @media (hover: none) { .hw { display: none; } }
+  @media (max-width: 1020px) { .card { flex-direction: column; align-items: flex-start; } }
+  @media (max-width: 720px) {
+    .ui header { padding: .6rem; }
+    .ui header .home { display: none; }
+    .tools { width: 100%; justify-content: space-between; }
+    .tools button, .tools a { padding: .6rem .5rem; font-size: .9rem; }
+    .map { left: .6rem; bottom: 11.4rem; width: auto; }
+    .map[open] { width: 9.5rem; }
+    .dock { left: .6rem; right: .6rem; bottom: .6rem; translate: none; max-width: none; justify-content: space-between; }
+    .card { flex: 1; min-width: 0; align-items: center; text-align: center; }
+    .do .button { padding: .5rem .75rem; font-size: .92rem; }
+  }
+</style>
