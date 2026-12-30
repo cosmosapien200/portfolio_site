@@ -45,8 +45,8 @@ const parts = [
   <div class="picture">
     <div class="frame">
       <a href="/exhibition#enter" class="shot" tabindex="-1" aria-hidden="true">
-        <Image class="day" src={hallDay} alt="" widths={[800, 1400, 2200]} sizes="(max-width: 700px) 170vw, 100vw" loading="eager" fetchpriority="high" quality={82} />
-        <Image class="night" src={hallNight} alt="" widths={[800, 1400, 2200]} sizes="(max-width: 700px) 170vw, 100vw" loading="lazy" quality={82} />
+        <Image class="day" src={hallDay} alt="" widths={[800, 1400, 2200]} sizes="(max-width: 700px) 170vw, 100vw" loading="eager" fetchpriority="high" quality={83} />
+        <Image class="night" src={hallNight} alt="" widths={[800, 1400, 2200]} sizes="(max-width: 700px) 170vw, 100vw" loading="lazy" quality={83} />
       </a>
       {spots.map((s) => <a class:list={['spot', s.left > 75 && 'flip']} href={`/exhibition#${s.id}`} style={`left:${s.left.toFixed(2)}%;top:${s.top.toFixed(2)}%`}><span>{s.title}</span></a>)}
     </div>

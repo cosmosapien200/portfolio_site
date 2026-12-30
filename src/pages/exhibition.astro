@@ -83,7 +83,7 @@ const titles = Object.fromEntries(info.map((i) => [i.id, i.title]))
   const paint = () => {
     if (!hall) return
     const i = info.find((x) => x.id === near), ex = hall.current()
-    const text = i ? `${i.title}. ${i.tagline}.` : matchMedia('(any-hover: none)').matches ? 'Pick an exhibit on the map, or tap where you want to go.' : 'Walk with W A S D, or press 1 to 7 to jump to an exhibit.'
+    const text = i ? `${i.title}. ${i.tagline}.` : matchMedia('(any-hover: none)').matches ? 'Pick an exhibit on the map, or tap where you want to go.' : 'Walk with W A S D, or press a number from 1 to 7 to jump to an exhibit.'
     const where = $('.where')
     if (where.dataset.id !== (near ?? '')) {
       where.dataset.id = near ?? ''
