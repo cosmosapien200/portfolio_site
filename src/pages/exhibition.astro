@@ -29,24 +29,26 @@ const titles = Object.fromEntries(info.map((i) => [i.id, i.title]))
         </p>
         <p class="load" role="status" hidden><span class="bar"><i></i></span><span class="msg">Hanging the exhibits</span></p>
         <dl class="keys">
-          <div><dt>Go somewhere</dt><dd>Click or tap the floor, or an exhibit</dd></div>
-          <div><dt>Look around</dt><dd>Drag</dd></div>
+          <div class="tw"><dt>Go somewhere</dt><dd>Tap the floor or an exhibit</dd></div>
+          <div class="tw"><dt>Look around</dt><dd>Drag</dd></div>
+          <div class="hw"><dt>Look around</dt><dd>Move the mouse. <kbd>Esc</kbd> frees it, a click locks it again</dd></div>
           <div class="hw"><dt>Walk</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys</dd></div>
-          <div class="hw"><dt>Try an exhibit</dt><dd><kbd>E</kbd></dd></div>
-          <div class="hw"><dt>Jump to one</dt><dd><kbd>1</kbd> to <kbd>7</kbd></dd></div>
+          <div class="hw"><dt>Try an exhibit</dt><dd><kbd>E</kbd> or click it</dd></div>
+          <div class="hw"><dt>Jump to one</dt><dd><kbd>1</kbd> to <kbd>7</kbd>, or <kbd>[</kbd> and <kbd>]</kbd></dd></div>
           <div class="hw"><dt>Controller</dt><dd>Sticks to move and look, A to try, bumpers for next</dd></div>
         </dl>
       </div>
     </section>
 
     <div class="ui" hidden>
+      <i class="cross" aria-hidden="true"></i>
+      <p class="tip hw" aria-hidden="true"></p>
       <header>
         <a class="home" href="/">{site.name}</a>
         <div class="tools">
           <button type="button" id="lights" aria-pressed="false">Lights off</button>
           <button type="button" id="sound" aria-pressed="false">Sound on</button>
           <button type="button" id="pause" aria-pressed="false">Pause</button>
-          <button type="button" id="mouse" class="hw">Mouse look</button>
           <button type="button" id="help">Controls</button>
           <a href="/projects">List</a>
         </div>
@@ -81,7 +83,7 @@ const titles = Object.fromEntries(info.map((i) => [i.id, i.title]))
   const paint = () => {
     if (!hall) return
     const i = info.find((x) => x.id === near), ex = hall.current()
-    const text = i ? `${i.title}. ${i.tagline}.` : 'Pick an exhibit on the map, or click where you want to go.'
+    const text = i ? `${i.title}. ${i.tagline}.` : matchMedia('(any-hover: none)').matches ? 'Pick an exhibit on the map, or tap where you want to go.' : 'Walk with W A S D, or press 1 to 7 to jump to an exhibit.'
     const where = $('.where')
     if (where.dataset.id !== (near ?? '')) {
       where.dataset.id = near ?? ''
@@ -102,8 +104,20 @@ const titles = Object.fromEntries(info.map((i) => [i.id, i.title]))
     })
     hallEl.classList.toggle('dark', hall.dark)
   }
+  // Only for people who came in with a mouse, not by touch or keyboard.
+  let byMouse = false
+  enter.addEventListener('click', (e) => { byMouse = (e as PointerEvent).pointerType === 'mouse' }, { capture: true })
+  const lockMouse = () => { if (byMouse) hall?.lock() }
   const isDark = () => (document.documentElement.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark'
 
+  // Says how to lock the mouse for as long as it is free, and how to free it for a moment after locking.
+  let tipTimer = 0
+  const tip = (locked: boolean) => {
+    clearTimeout(tipTimer)
+    $('.tip').textContent = locked ? 'Press Esc to free the mouse' : 'Click to look around'
+    $('.tip').classList.remove('gone')
+    if (locked) tipTimer = window.setTimeout(() => $('.tip').classList.add('gone'), 3500)
+  }
   async function open(at?: string) {
     if (opening) return
     opening = true
@@ -117,15 +131,17 @@ const titles = Object.fromEntries(info.map((i) => [i.id, i.title]))
         near: (id) => { near = id; if (id) history.replaceState(null, '', `#${id}`); paint() },
         changed: paint,
         moved: (x, z, yaw) => you.setAttribute('transform', `translate(${(x + 12.8).toFixed(2)} ${(z + 34.4).toFixed(2)}) rotate(${((-yaw * 180) / Math.PI).toFixed(1)}) scale(1.5)`),
-        hover: () => {},
+        hover: (id) => hallEl.classList.toggle('aim', id !== null),
+        locked: (v) => { hallEl.classList.toggle('locked', v); tip(v); paint() },
       }, { dark: q.has('night') || (!q.has('day') && isDark()), still: calm.matches, only: q.get('only') ?? undefined, at })
       calm.addEventListener('change', () => hall!.setStill(calm.matches))
       gate.hidden = true
       ui.hidden = q.has('bare')
       if (innerWidth < 720) $<HTMLDetailsElement>('.map').open = false
       paint()
+      tip(false)
       makeRoom()
-      if (!q.has('hold')) { hall.run(true); hall.canvas.focus({ preventScroll: true }) }
+      if (!q.has('hold')) { hall.run(true); hall.canvas.focus({ preventScroll: true }); lockMouse() }
       if (import.meta.env.DEV) Object.assign(window, { hall })
     } catch (e) {
       console.error(e)
@@ -140,9 +156,8 @@ const titles = Object.fromEntries(info.map((i) => [i.id, i.title]))
   $('#lights').addEventListener('click', () => hall!.setDark(!hall!.dark))
   $('#pause').addEventListener('click', () => hall!.setPaused(!hall!.paused))
   $('#sound').addEventListener('click', () => { sound = !sound; hall!.setSound(sound); $('#sound').textContent = sound ? 'Sound off' : 'Sound on' })
-  $('#mouse').addEventListener('click', () => hall!.canvas.requestPointerLock())
   $('#help').addEventListener('click', () => { gate.hidden = false; ui.hidden = true; hall!.run(false); enter.disabled = false; enter.textContent = 'Back to the hall'; load.hidden = true; enter.focus() })
-  enter.addEventListener('click', () => { if (!hall) return; gate.hidden = true; ui.hidden = false; hall.run(true); hall.canvas.focus() })
+  enter.addEventListener('click', () => { if (!hall) return; gate.hidden = true; ui.hidden = false; hall.run(true); hall.canvas.focus(); lockMouse() })
   document.querySelectorAll<HTMLElement>('[data-go], .map [data-station]').forEach((b) => b.addEventListener('click', () => {
     hall!.goTo((b.dataset.go ?? b.dataset.station)!)
     if (innerWidth < 720) $<HTMLDetailsElement>('.map').open = false
@@ -215,8 +230,16 @@ const titles = Object.fromEntries(info.map((i) => [i.id, i.title]))
   .do { display: flex; gap: .5rem; margin: 0; }
   .do .button { padding: .55rem .95rem; white-space: nowrap; }
   .nojs { position: absolute; inset: auto 1rem 1rem; }
-  @media (hover: none) { .hw { display: none; } }
+  .cross { display: none; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #17191a; pointer-events: none; transition: scale .12s; }
+  .hall:global(.locked) .cross { display: block; }
+  .hall:global(.aim) .cross { background: #e6ab42; scale: 1.35; }
+  .tip { position: absolute; top: 1rem; left: 50%; translate: -50% 0; margin: 0; padding: .5rem .85rem; background: var(--bg); border-radius: var(--radius); pointer-events: none; transition: opacity .4s; }
+  .tip:global(.gone) { opacity: 0; }
+  .hall:global(.locked) #act::before { content: 'E'; font: 400 .85rem/1 var(--mono); border: 1px solid currentColor; border-radius: 4px; padding: .1rem .35rem; margin-right: .55rem; }
+  .tw { display: none; }
+  @media (any-hover: none) { .hw { display: none; } .tw { display: block; } }
   @media (max-width: 1020px) { .card { flex-direction: column; align-items: flex-start; } }
+  @media (max-width: 1020px) { .tip { top: 4.5rem; } }
   @media (max-width: 720px) {
     .ui header { padding: .6rem; }
     .ui header .home { display: none; }

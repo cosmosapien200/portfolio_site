@@ -14,7 +14,10 @@ export interface Events {
   /** The current exhibit's button text or state changed. */
   changed(): void
   moved(x: number, z: number, yaw: number): void
+  /** What the pointer, or the crosshair while the mouse is locked, is on. */
   hover(id: string | null): void
+  /** The mouse was locked to the view, or freed. */
+  locked(v: boolean): void
 }
 const builders: Record<string, () => Promise<{ default: Build }>> = {
   pcgkolect: () => import('./exhibits/pcgkolect'),
@@ -302,7 +305,9 @@ export async function openHall(host: HTMLElement, info: Info[], on: Events, opts
     last = now
     frame(Math.min(ms / 1000, 0.06))
     tune(ms)
+    if (isLocked() && ++looks % 8 === 0) watch()
   }
+  let looks = 0
   const run = (v: boolean) => {
     running = v && !document.hidden
     wanted = v
@@ -324,12 +329,18 @@ export async function openHall(host: HTMLElement, info: Info[], on: Events, opts
   const act = () => { const e = current && live.get(current); if (e && e.ex.action) { e.ex.action.run(); on.changed() } }
   const setDark = (v: boolean | number) => { darkTo = v ? 1 : 0; if (!running) { dark = darkTo; applyDark(); frame(0) } on.changed() }
 
-  // --- pointer: drag to look, click to go ---
+  // --- pointer: a click locks the mouse to the view, Escape frees it. Touch drags to look and taps to go. ---
+  const isLocked = () => document.pointerLockElement === canvas
+  const lock = () => {
+    // Browsers refuse for about a second after Escape, or without a recent click. Dragging still works then.
+    try { Promise.resolve(canvas.requestPointerLock() as unknown).catch(() => {}) } catch {}
+  }
+  document.addEventListener('pointerlockchange', () => { down = aimed = null; canvas.style.cursor = 'pointer'; on.hover(null); on.locked(isLocked()) })
   const ray = new THREE.Raycaster(), pt = new THREE.Vector2()
   const pick = (e: { clientX: number; clientY: number }) => {
     const b = canvas.getBoundingClientRect()
     pt.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1)
-    if (document.pointerLockElement === canvas) pt.set(0, 0)
+    if (isLocked()) pt.set(0, 0)
     ray.setFromCamera(pt, camera)
     const hits = ray.intersectObjects([room.shell, room.floor, ...[...live.values()].filter((l) => l.root.visible).map((l) => l.root)], true)
     const h = hits[0]
@@ -340,22 +351,29 @@ export async function openHall(host: HTMLElement, info: Info[], on: Events, opts
   }
   let down: { x: number; y: number; id: number; moved: number } | null = null
   const lookBy = (dx: number, dy: number, k: number) => {
-    if (trip?.yaw1 !== undefined) trip = null
+    if (trip && isLocked()) return // a twitch of the mouse should not end the walk to an exhibit
+    trip = null
     me.yaw += dx * k
     me.pitch = Math.max(-1.1, Math.min(1.35, me.pitch + dy * k))
   }
+  /** A click while locked: use what the crosshair is on. */
+  const aim = () => {
+    const id = pick({ clientX: 0, clientY: 0 })?.id
+    if (id && id === current && !trip) act()
+    else if (id) goTo(id)
+  }
+  let aimed: string | null = null
+  const watch = () => { const id = trip ? null : pick({ clientX: 0, clientY: 0 })?.id ?? null; if (id !== aimed) on.hover((aimed = id)) }
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button) return
+    if (isLocked()) return aim()
     down = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: 0 }
     canvas.setPointerCapture(e.pointerId)
   })
   canvas.addEventListener('pointermove', (e) => {
-    if (document.pointerLockElement === canvas) return lookBy(-e.movementX, -e.movementY, 0.0021)
-    if (!down) {
-      if (e.pointerType === 'mouse' && running && !trip) { const p = pick(e); canvas.style.cursor = p?.id || p?.floor ? 'pointer' : 'grab'; on.hover(p?.id ?? null) }
-      return
-    }
-    if (down.id !== e.pointerId) return
+    // Some browsers report one huge jump just after locking.
+    if (isLocked()) return Math.abs(e.movementX) + Math.abs(e.movementY) < 400 ? lookBy(-e.movementX, -e.movementY, 0.0021) : undefined
+    if (down?.id !== e.pointerId) return
     const dx = e.clientX - down.x, dy = e.clientY - down.y
     down.x = e.clientX; down.y = e.clientY
     down.moved += Math.abs(dx) + Math.abs(dy)
@@ -364,8 +382,9 @@ export async function openHall(host: HTMLElement, info: Info[], on: Events, opts
   const up = (e: PointerEvent) => {
     const click = down && down.moved <= 6
     down = null
-    canvas.style.cursor = 'grab'
+    canvas.style.cursor = 'pointer'
     if (!click || e.type === 'pointercancel') return
+    if (e.pointerType === 'mouse') return lock()
     const p = pick(e)
     if (!p) return
     if (p.id && p.id === current && !trip) act()
@@ -399,7 +418,7 @@ export async function openHall(host: HTMLElement, info: Info[], on: Events, opts
   size()
 
   return {
-    canvas, goTo, next, act, setDark, run,
+    canvas, goTo, next, act, setDark, run, lock,
     get dark() { return darkTo === 1 },
     get paused() { return paused },
     current: () => (current ? live.get(current)?.ex : undefined),
